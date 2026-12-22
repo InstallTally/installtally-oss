@@ -56,6 +56,8 @@ test('terms of service are in force, complete and linked from every page', async
   assert.doesNotMatch(page, /draft|not in force|not reviewed|\[LAWYER\]|\[OWNER\]/i);
   assert.match(page, /apply from 17 December 2026/);
   for (const value of ['MYMOBI Roman Barzyczak', 'Jana Dekerta 2B', '30-703', 'Kraków', '5521676665', '360911062', 'href="/privacy/"']) assert.ok(page.includes(value), value);
+  assert.ok(page.split('href="mailto:hello@installtally.com').length - 1 >= 4, 'every contact address in the terms is a link');
+  assert.doesNotMatch(page, /himommy\.com/i);
   // Polish law asks for each of these: services, requirements, illegal content, start and end, complaints.
   for (const heading of ['What InstallTally does', 'What you need', 'What is not allowed', 'Starting and stopping', 'Complaints', 'Changes to these terms'])
     assert.ok(page.includes(`>${heading}</h2>`), heading);
