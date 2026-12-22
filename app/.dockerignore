@@ -1,0 +1,7 @@
+node_modules
+.svelte-kit
+build
+tests
+.env*
+*.sqlite*
+*.log

@@ -1,0 +1,31 @@
+name: Production monitor
+
+# Hourly outside checks of the public API, campaign redirects, app and website.
+# A failed scheduled run notifies the account that last changed the schedule.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/check_production.py
+          sparse-checkout-cone-mode: false
+      - name: Check production
+        env:
+          MONITOR_LINK: ${{ secrets.MONITOR_LINK }}
+          MONITOR_TOKEN: ${{ secrets.MONITOR_TOKEN }}
+        run: python3 scripts/check_production.py

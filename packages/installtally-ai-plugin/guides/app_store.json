@@ -1,0 +1,70 @@
+{
+  "title": "Connect App Store reports",
+  "scope": "The permanent Sales and Reports reader can access team-wide reports. A separate local Admin key may be needed once to request reports.",
+  "steps": [
+    {
+      "id": "account",
+      "title": "Confirm your Apple team",
+      "instructions": "Open App Store Connect. Select the intended team and confirm that Apps contains your registered App Store ID.",
+      "output": "The team containing this app.",
+      "recovery": "If the app is absent, switch teams or ask its Account Holder for access.",
+      "source_url": "https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/",
+      "destination_url": "https://appstoreconnect.apple.com/",
+      "verification": "owner_confirmation"
+    },
+    {
+      "id": "api_access",
+      "title": "Enable API access",
+      "instructions": "Open Users and Access \u2192 Integrations \u2192 App Store Connect API. If access is unavailable, the Account Holder requests it.",
+      "output": "API access enabled for the intended team.",
+      "recovery": "Only the owner accepts terms. Save progress while Apple reviews access.",
+      "source_url": "https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/",
+      "destination_url": null,
+      "verification": "owner_confirmation"
+    },
+    {
+      "id": "reader",
+      "title": "Create a report reader",
+      "instructions": "Under Team Keys, use Generate API Key or the + control. Name it InstallTally reports and choose Sales and Reports.",
+      "output": "A report key with public Issuer ID and Key ID.",
+      "recovery": "If you cannot generate keys, ask the Account Holder or Admin. Do not use Admin for the permanent reader.",
+      "source_url": "https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/",
+      "destination_url": null,
+      "verification": "owner_confirmation"
+    },
+    {
+      "id": "private_file",
+      "title": "Select your downloaded key",
+      "instructions": "Download the .p8 once. Select it using InstallTally\u2019s private file input; enter its public Issuer ID and Key ID in the corresponding fields. Never paste key contents into chat.",
+      "output": "A private credential receipt; this alone does not verify reports.",
+      "recovery": "An already-downloaded lost private key cannot be downloaded again. Ask the account administrator for a replacement; keep existing keys intact.",
+      "source_url": "https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/",
+      "destination_url": null,
+      "verification": "private_receipt"
+    },
+    {
+      "id": "bootstrap",
+      "title": "Enable report generation if needed",
+      "instructions": "Let InstallTally check for an existing ONGOING analytics report request. If absent, use the official local bootstrap helper with separately approved Admin authority. The Admin key stays local.",
+      "output": "An existing or newly authorized analytics request.",
+      "recovery": "Without Admin authority, ask your administrator to enable reports for this app. Keep the valid Sales and Reports reader.",
+      "source_url": "https://developer.apple.com/documentation/appstoreconnectapi/downloading-analytics-reports",
+      "destination_url": null,
+      "verification": "provider_check"
+    },
+    {
+      "id": "verify_reports",
+      "title": "Check actual reports",
+      "instructions": "Resume setup to discover and bind App Store Downloads, Detailed / DAILY when available. Check source status and actual imported rows, then a later scheduled import. The public campaign pt tag is separate.",
+      "output": "Distinct evidence for access, available data and scheduled imports.",
+      "recovery": "Initial report generation may take 1\u20132 days. Waiting or privacy-limited rows are not measured zero installs.",
+      "source_url": "https://developer.apple.com/documentation/appstoreconnectapi/downloading-analytics-reports",
+      "destination_url": null,
+      "verification": "provider_check"
+    }
+  ],
+  "provider": "app_store",
+  "revision": "2026-11-05.1",
+  "source_reviewed_at": "2026-11-05",
+  "console_verified_at": null
+}

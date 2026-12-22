@@ -1,0 +1,4 @@
+interface:
+  display_name: "Assisted Google Play setup"
+  short_description: "Connect Play reports with an approved managed reader"
+  default_prompt: "Use $setup-google-assisted for my selected InstallTally app; reuse existing access, verify the managed reader, and check actual report imports."

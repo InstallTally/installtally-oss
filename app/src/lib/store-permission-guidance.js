@@ -1,0 +1,2 @@
+/** A denied read does not establish whether provider permission propagation is pending. */
+export const storePermissionGuidance = 'Store report access was denied. Newly granted permissions may take time to become effective; this is not proof of an invalid key or a confirmed delay. Verify the reader, store account and report access. If access was just granted, wait before retrying; no completion time is guaranteed. Do not recreate keys or broaden permissions solely because of this error. A failed permission attempt needs an explicit retry.';

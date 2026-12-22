@@ -1,0 +1,4 @@
+interface:
+  display_name: "Assisted Apple report setup"
+  short_description: "Configure Apple report access with owner participation"
+  default_prompt: "Use $setup-apple-assisted for my selected InstallTally app; verify pilot prerequisites and reuse my choice and existing access."

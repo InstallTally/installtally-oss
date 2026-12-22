@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  UV_PYTHON: "3.13"
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Install uv and dependencies
+        run: |
+          python3 -m pip install --user --quiet "uv==0.13.*"
+          uv sync --frozen
+      - name: Python tests
+        run: uv run python -m pytest -q
+      - name: Node tests (plugin helpers and companion)
+        run: node --test tests/*.test.mjs
+
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Backend for app tests
+        run: |
+          python3 -m pip install --user --quiet "uv==0.13.*"
+          uv sync --frozen
+      - name: Check, build and test the customer app (tests read the build)
+        working-directory: app
+        env:
+          ORIGIN: http://127.0.0.1:4176
+        run: |
+          npm ci
+          npm run check
+          npm run build
+          npm test
+
+  website:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Check, build and test the website (tests read the build)
+        working-directory: website
+        run: |
+          npm ci
+          npm run check
+          npm run build
+          npm test
