@@ -13,7 +13,12 @@
     <a href="/docs/">Docs</a>
     <a href="/pricing/">Free pricing</a>
   </nav>
-  <a class="button button-small" href="https://app.installtally.com/login">Get started <span aria-hidden="true">↗</span></a>
+  <div class="header-actions">
+    <a class="github-link" href="https://github.com/InstallTally/installtally-oss" aria-label="InstallTally on GitHub">
+      <img src="/github.svg" alt="" width="22" height="22" />
+    </a>
+    <a class="button button-small" href="https://app.installtally.com/login">Get started <span aria-hidden="true">↗</span></a>
+  </div>
 </header>
 
 <main id="main">{@render children()}</main>
