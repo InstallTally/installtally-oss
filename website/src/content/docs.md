@@ -19,6 +19,7 @@ InstallTally measures app acquisition using shared campaign links and aggregate 
 
 - [Codex](/docs/codex/): configure a workspace connection and work from your app repository.
 - [Claude Code](/docs/claude/): use the same MCP tools and evidence.
+- [Paperclip](/docs/paperclip/) shows where to find the product UUID and create a workspace API key.
 - [REST API](/docs/api/): register products, create links, import aggregates and retrieve reports.
 - [Google Play setup](/docs/google-play/): connect report access in the owner panel and understand permissions and credentials.
 - [Google Play sales](/docs/google-play-sales/): optional. See what your app sold, next to its installs.
