@@ -5,7 +5,8 @@
   "authentication": {
     "types": [
       "workspace-bearer",
-      "oauth2"
+      "oauth2",
+      "workspace-api-key"
     ],
     "oauth_requires_configuration": true,
     "oauth_discovery_path": "/.well-known/oauth-authorization-server"

@@ -5,7 +5,15 @@ section: docs
 order: 6
 ---
 
-The InstallTally plugin for Paperclip asks for two values. The **product UUID** selects the app your agents will work with. The **API key** gives Paperclip access to the workspace that contains that app.
+The self-hosted InstallTally plugin for Paperclip asks for two values. The **product UUID** selects the app your agents will work with. The **API key** gives Paperclip access to the workspace that contains that app.
+
+## Which connection do I have?
+
+If Paperclip asks for a product UUID, follow the steps below. This plugin uses the REST API.
+
+The [proposed Paperclip catalog entry](https://github.com/paperclipai/paperclip/pull/26613) uses MCP. It is still in review. On deployments that support it, choose **Sign in with InstallTally** or **Use a workspace API key**. The second option takes only the key. Paste it without the `Bearer` prefix. Ask the agent to list the apps and confirm the intended app before creating a link.
+
+For private sign-in, your browser must be able to return to Paperclip. Check the exact host and port shown during consent. Cancel if you do not recognize them. [Read about private MCP connections](/docs/mcp/).
 
 ## Create a key for “Your InstallTally key”
 

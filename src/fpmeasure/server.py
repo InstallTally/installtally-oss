@@ -28,6 +28,7 @@ from fpmeasure.public_hosts import LegacyHostMiddleware, host_aliases
 from fpmeasure.mcp_server import (
     build_mcp,
     workspace_context,
+    key_access,
     authorization_context,
     McpAuthorization,
 )
@@ -104,16 +105,16 @@ class BoundaryMiddleware:
         self.oauth_grants = oauth_grants
         self.oauth_server = oauth_server
 
-    def _check_api_key(self, candidate, method):
-        """Return (workspace, refusal) for a presented key and its current access."""
+    def _check_api_key(self, candidate, scope):
+        """REST checks the HTTP method. MCP checks each tool at dispatch."""
         key = self.browser.api_keys.load(candidate)
         if key is None:
             return None, JSONResponse({"error": "Bearer authentication required"}, 401)
-        if key["access"] == "read" and method not in ("GET", "HEAD"):
-            return key["workspace_id"], JSONResponse(
+        if scope["path"] != "/mcp" and key["access"] == "read" and scope["method"] not in ("GET", "HEAD"):
+            return key, JSONResponse(
                 {"error": "This key can only read. Create a key with write access"}, 403
             )
-        return key["workspace_id"], None
+        return key, None
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -139,6 +140,7 @@ class BoundaryMiddleware:
         workspace = None
         authorization = None
         api_key = None
+        access_level = None
         if private:
             header = headers.get(b"authorization", b"").decode("latin1")
             candidate = header[7:] if header.startswith("Bearer ") else ""
@@ -154,11 +156,12 @@ class BoundaryMiddleware:
             if (
                 workspace is None
                 and self.browser is not None
-                and path.startswith("/v1/products")
+                and (path.startswith("/v1/products") or path == "/mcp")
                 and not scope.get("fpmeasure.legacy_host")
             ):
-                workspace, refusal = self._check_api_key(candidate, scope["method"])
-                if workspace is not None:
+                key, refusal = self._check_api_key(candidate, scope)
+                if key is not None:
+                    workspace = key["workspace_id"]
                     api_key = candidate
                     if refusal is not None:
                         return await refusal(scope, receive, send)
@@ -188,12 +191,14 @@ class BoundaryMiddleware:
             or path == "/health/operations"
             or (
                 self.oauth_server is not None
-                and path in ("/authorize", "/token", "/revoke")
+                and path in ("/authorize", "/token", "/revoke", "/register")
             )
         ):
             peer = (scope.get("client") or ("unknown", 0))[0]
             category, request_limit = (
-                ("oauth", self.public_limit)
+                ("registration", 20)
+                if path == "/register"
+                else ("oauth", self.public_limit)
                 if path in ("/authorize", "/token", "/revoke")
                 else ("redirect", self.redirect_limit)
                 if path.startswith("/r/")
@@ -236,9 +241,12 @@ class BoundaryMiddleware:
                 break
         if api_key is not None:
             # A slow body must not outlive the key or the role behind it.
-            _, refusal = self._check_api_key(api_key, scope["method"])
+            key, refusal = self._check_api_key(api_key, scope)
             if refusal is not None:
                 return await refusal(scope, receive, send)
+            if key["workspace_id"] != workspace:
+                return await JSONResponse({"error": "Invalid key"}, 401)(scope, receive, send)
+            access_level = key["access"]
         delivered = False
 
         async def replay():
@@ -249,11 +257,13 @@ class BoundaryMiddleware:
             return await receive()
 
         token = workspace_context.set(workspace)
+        key_token = key_access.set(access_level)
         authorization_token = authorization_context.set(authorization)
         try:
             await self.app(scope, replay, send)
         finally:
             workspace_context.reset(token)
+            key_access.reset(key_token)
             authorization_context.reset(authorization_token)
 
 
@@ -663,6 +673,11 @@ def main():
             connection_config["play_config"] = play_config
         if apple_config is not None:
             connection_config["apple_config"] = apple_config
+        browser_config = cfg.get("browser")
+        if browser_config and isinstance(browser_config.get("oauth"), dict):
+            # Allow hosted deployments to opt in without rewriting the secret runtime JSON.
+            if os.environ.get("INSTALLTALLY_PAPERCLIP_DCR") == "1":
+                browser_config["oauth"]["paperclip_dcr"] = True
         browser = (
             BrowserAPI.from_config(service, cfg["browser"], **connection_config)
             if cfg.get("browser") is not None

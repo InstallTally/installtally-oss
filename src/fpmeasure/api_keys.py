@@ -2,7 +2,7 @@
 
 A key is shown once and stored only as a hash. It never outranks the person who
 created it: their current role caps its access, and leaving the workspace ends it
-for good. Keys work on /v1/products only; MCP clients use OAuth.
+for good. Keys work on /v1/products and a limited set of MCP tools.
 """
 
 from __future__ import annotations

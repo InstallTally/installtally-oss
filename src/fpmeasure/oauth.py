@@ -2,7 +2,7 @@
 
 Consent methods are trusted application-server operations, exposed only through
 the private BrowserAPI session/CSRF boundary when explicitly configured.
-No dynamic registration or token passthrough. CIMD fetching is opt-in and bounded.
+Paperclip registration and CIMD fetching are separately opt-in and bounded.
 """
 
 from __future__ import annotations
@@ -122,21 +122,29 @@ class OAuthServer:
         clients: list[dict],
         *,
         metadata=None,
+        paperclip_dcr=False,
     ):
         self.grants = grants
         self.origin, self.app_origin, self.clients = self.validate_configuration(
             grants.accounts.service.public_url,
             app_origin,
             clients,
-            allow_metadata=metadata is not None,
+            allow_metadata=metadata is not None or paperclip_dcr,
         )
         self.metadata = metadata
+        self.paperclip_dcr = paperclip_dcr
         self.current_client = ContextVar("fpmeasure_oauth_client", default=None)
         self.issuer = str(AnyHttpUrl(self.origin))
         if grants.resource != self.origin + "/mcp":
             raise ValueError("OAuth must use the service's exact MCP resource")
         self.clock = grants.clock
         with grants.accounts.service.db() as db:
+            if paperclip_dcr:
+                db.execute("""
+                    CREATE TABLE IF NOT EXISTS paperclip_clients (
+                      id TEXT PRIMARY KEY, issuer TEXT NOT NULL, callback TEXT NOT NULL,
+                      issued_at INTEGER NOT NULL, UNIQUE(issuer, callback))
+                """)
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS oauth_requests (
                   request_hash TEXT PRIMARY KEY, issuer TEXT NOT NULL,
@@ -160,7 +168,90 @@ class OAuthServer:
         client = self.clients.get(client_id)
         if client:
             return client.model_copy(deep=True)
+        if self.paperclip_dcr and isinstance(client_id, str) and client_id.startswith("pc_"):
+            with self.grants.accounts.service.db() as db:
+                record = db.execute(
+                    "SELECT * FROM paperclip_clients WHERE issuer=? AND id=?",
+                    (self.issuer, client_id),
+                ).fetchone()
+            return self._paperclip_client(record) if record else None
         return await self.metadata.resolve(client_id) if self.metadata else None
+
+    @staticmethod
+    def _paperclip_client(record):
+        return OAuthClientInformationFull(
+            client_id=record["id"],
+            client_id_issued_at=record["issued_at"],
+            client_name="Unverified client at " + urlsplit(record["callback"]).netloc,
+            redirect_uris=[record["callback"]],
+            token_endpoint_auth_method="none",
+            grant_types=["authorization_code", "refresh_token"],
+            response_types=["code"],
+            scope=f"{READ} {WRITE}",
+        )
+
+    async def register_paperclip(self, request):
+        """Register a public client without fetching its private callback."""
+        def unique_fields(pairs):
+            fields = dict(pairs)
+            if len(fields) != len(pairs):
+                raise ValueError()
+            return fields
+
+        if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+            return JSONResponse({"error": "invalid_client_metadata"}, 415)
+        try:
+            if request.url.query or len(await request.body()) > 8192:
+                raise ValueError()
+            data = json.loads((await request.body()).decode("utf-8"), object_pairs_hook=unique_fields)
+            callback, = data["redirect_uris"]
+            _url(callback)
+            parts = urlsplit(callback)
+            if (
+                parts.path != "/api/tools/oauth/callback"
+                or parts.query or "?" in callback or "#" in callback
+                or len(parts.netloc) > 100 or str(AnyHttpUrl(callback)) != callback
+                or not re.fullmatch(r"[a-z0-9.:-]+|\[::1\](?::\d+)?", parts.netloc)
+            ):
+                return JSONResponse({"error": "invalid_redirect_uri"}, 400)
+            native = parts.hostname in ("localhost", "127.0.0.1", "::1")
+            kind = "native" if native else "web"
+            name = data.pop("client_name")
+            if not isinstance(name, str) or not name.strip() or data != {
+                "redirect_uris": [callback],
+                "grant_types": ["authorization_code", "refresh_token"],
+                "response_types": ["code"],
+                "token_endpoint_auth_method": "none",
+                "application_type": kind,
+            }:
+                raise ValueError()
+        except (ValueError, KeyError, TypeError, RecursionError):
+            return JSONResponse({"error": "invalid_client_metadata"}, 400)
+
+        with self.grants.accounts.service.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            record = db.execute(
+                "SELECT * FROM paperclip_clients WHERE issuer=? AND callback=?",
+                (self.issuer, callback),
+            ).fetchone()
+            if record is None:
+                now = int(self.clock())
+                db.execute("""
+                    DELETE FROM paperclip_clients WHERE issued_at < ?
+                    AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id=paperclip_clients.id
+                                    AND g.revoked_at IS NULL AND g.expires_at>?)
+                """, (now - 30 * 86400, now))
+                if db.execute("SELECT COUNT(*) FROM paperclip_clients").fetchone()[0] >= 10000:
+                    return JSONResponse({"error": "temporarily_unavailable"}, 429)
+                record = db.execute(
+                    "INSERT INTO paperclip_clients VALUES (?,?,?,?) RETURNING *",
+                    ("pc_" + secrets.token_urlsafe(24), self.issuer, callback, now),
+                ).fetchone()
+        client = self._paperclip_client(record)
+        return JSONResponse(
+            client.model_dump(mode="json", exclude_none=True) | {"application_type": kind},
+            201, headers={"Pragma": "no-cache"},
+        )
 
     @staticmethod
     def redirect_allowed(client, value):
@@ -193,7 +284,7 @@ class OAuthServer:
         return client
 
     async def register_client(self, client_info):
-        raise ValueError("Dynamic registration is disabled")
+        raise ValueError("Unrestricted dynamic registration is disabled")
 
     async def authorize(self, client, params):
         try:
@@ -519,6 +610,9 @@ class OAuthServer:
         )
         for route in routes:
             route.app = OAuthEndpoint(route.app, self, route.path)
+        if self.paperclip_dcr:
+            metadata["registration_endpoint"] = self.origin + "/register"
+            routes.append(Route("/register", self.register_paperclip, methods=["POST"]))
         return routes
 
 

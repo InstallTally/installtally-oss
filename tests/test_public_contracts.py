@@ -78,6 +78,7 @@ def test_markdown_examples_execute_against_the_rest_service(contract_service):
 
 def test_public_mcp_catalog_matches_real_http_tool_discovery(contract_service):
     catalog = asyncio.run(build_mcp_catalog(contract_service))
+    assert "workspace-api-key" in catalog["authentication"]["types"]
     headers = {"Authorization": "Bearer synthetic-docs-token", "Accept": "application/json, text/event-stream"}
     with TestClient(create_app(contract_service, {"synthetic-docs-token": "docs-workspace"}), base_url=contract_service.public_url) as client:
         result = client.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
