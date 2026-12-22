@@ -56,6 +56,19 @@ Serve static files from `build/`. Do not use an SPA fallback: unknown routes mus
 
 The public site currently explains provisioned workspace access. It must not advertise public signup, OAuth or automatic store sync as released until those flows are implemented and verified. The published API contract points to `PUBLIC_API_ORIGIN`, independently of the marketing host. Bearers stay in the user's private client configuration.
 
+## IndexNow
+
+IndexNow tells Bing, Yandex, Seznam and Naver about new or changed pages. Google does not use it, so the sitemap stays. The public key file is `static/7c3e9a41b5d84f02a6e1c8d93b70f5a2.txt`, served at `https://installtally.com/7c3e9a41b5d84f02a6e1c8d93b70f5a2.txt`. The key is public by design.
+
+**After each deploy that adds or changes pages**, once the new build is live, run from `website/`:
+
+```sh
+node scripts/submit-indexnow.mjs --dry-run   # reads the live sitemap, sends nothing
+node scripts/submit-indexnow.mjs             # POSTs every sitemap URL to https://api.indexnow.org/indexnow
+```
+
+The script exits with an error on any answer other than 200 or 202. Record the date, URL count and response in the release log.
+
 ## Verification status
 
 See [verification-launch.json](../docs/verification-launch.json) for dated results and [local website acceptance](../todos/001-complete-p1-public-svelte-website.md). Isolated Chrome now verifies 1440/390 px layouts, keyboard skip-link/CTA navigation and native FAQ controls. Homepage/sample, quickstart and Codex screenshots were inspected. All 21 current built HTML documents have no executable scripts; current static acceptance passes 40 cases including raster preview metadata. These local checks do not verify physical devices or hosted publication.
