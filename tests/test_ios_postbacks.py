@@ -120,3 +120,20 @@ def test_hosted_copy_uses_only_operator_binding_and_signed_app_id(apps, monkeypa
         assert public.get(one + "/report").status_code == 401
     assert old.get(one + "/report").json()["ios_postbacks"][0]["postbacks"] == 5
     assert old.get(two + "/report").json()["ios_postbacks"] == []
+
+
+def test_hosted_skan_accepts_only_signed_skan_and_deduplicates(apps):
+    old, (one, two, _) = apps
+    service = old.fixture_service
+    bindings = {"525463029": ["team", one.split("/")[-1]]}
+    path = "/.well-known/skadnetwork/report-attribution/"
+    with TestClient(create_app(service, {"workspace-secret": "team"}, ios_bindings=bindings),
+                    base_url=service.public_url) as public:
+        assert public.post(path, json=WEB).status_code == 200
+        assert public.post(path, json=WEB | {"conversion-value": 2}).status_code == 200
+        assert public.post(path, json=WEB | {"jws-string": "mixed"}).status_code == 400
+        assert public.post(path, json=WEB | {"app-id": 525463030}).status_code == 400
+        assert public.post(path, json=WEB | {"version": "3.0"}).status_code == 400
+    with service.db() as db:
+        assert [tuple(r) for r in db.execute("SELECT product_id,framework,n FROM ios_counts")] == [
+            (one.split("/")[-1], "SKAdNetwork", 1)]

@@ -370,6 +370,9 @@ def build_openapi():
     add("/v1/products/{product_id}/links", "post", "createLink", "Create or reuse a shared campaign link", body="LinkInput", success="201", response_schema=_ref("Link"))
     add("/v1/products/{product_id}/links/{link_id}", "delete", "archiveLink", "Archive a campaign link, retaining history")
     add("/v1/products/{product_id}/integration", "get", "getIntegration", "Read capabilities and outstanding verification")
+    add("/.well-known/skadnetwork/report-attribution/", "post", "receiveHostedSKANCopy",
+        "Receive a production Apple-signed SKAdNetwork 4 copy for an operator-bound app", body="ApplePostback",
+        response_schema=_object({"received": {"const": True}}))
     add("/.well-known/appattribution/report-attribution/", "post", "receiveHostedAppleCopy",
         "Receive a production Apple-signed AdAttributionKit copy for an operator-bound app", body="ApplePostback",
         response_schema=_object({"received": {"const": True}}))

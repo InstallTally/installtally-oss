@@ -19,20 +19,27 @@ APPLE_KEY = serialization.load_der_public_key(base64.b64decode(
 ))
 MIN_GROUP = 5
 COPY_PATH = "/.well-known/appattribution/report-attribution/"
+SKAN_PATH = "/.well-known/skadnetwork/report-attribution/"
+COPY_PATHS = (COPY_PATH, SKAN_PATH)
 
 
-def hosted_copy(service, bindings, obj):
+def hosted_copy(service, bindings, obj, path):
     """Resolve the destination exclusively from a signed ID and operator configuration."""
     from fpmeasure.service import ServiceError
 
     try:
-        fields = _aak(obj["jws-string"])
+        if path == COPY_PATH and "attribution-signature" not in obj:
+            fields = _aak(obj["jws-string"])
+        elif path == SKAN_PATH and "jws-string" not in obj:
+            fields = _skan(obj)
+        else:
+            raise ValueError
     except (InvalidSignature, ValueError, KeyError, TypeError, AttributeError, RecursionError):
         raise ServiceError("Invalid production Apple postback") from None
     binding = bindings.get(str(fields[0]))
     if binding is None:
         return False
-    ingest(service, *binding, obj, verified_aak=fields)
+    ingest(service, *binding, obj, verified=fields)
     return True
 
 
@@ -80,16 +87,16 @@ def _unsigned_value(obj):
     return ""
 
 
-def ingest(service, workspace, product_id, obj, *, verified_aak=None):
+def ingest(service, workspace, product_id, obj, *, verified=None):
     from fpmeasure.service import ServiceError
 
     with service.db() as db:
         cfg = json.loads(service._product(db, workspace, product_id)["config"])
         try:
             if "jws-string" in obj:
-                framework, fields = "AdAttributionKit", verified_aak or _aak(obj["jws-string"])
+                framework, fields = "AdAttributionKit", verified or _aak(obj["jws-string"])
             else:
-                framework, fields = "SKAdNetwork", _skan(obj)
+                framework, fields = "SKAdNetwork", verified or _skan(obj)
             app, identifier, network, source, kind, window, won = fields
             if (type(app) is not int or str(app) != cfg.get("ios_app_id")
                     or not re.fullmatch(r"[a-zA-Z0-9.-]{1,128}", network)

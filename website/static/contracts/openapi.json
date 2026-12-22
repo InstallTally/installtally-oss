@@ -826,6 +826,64 @@
         }
       }
     },
+    "/.well-known/skadnetwork/report-attribution/": {
+      "post": {
+        "operationId": "receiveHostedSKANCopy",
+        "summary": "Receive a production Apple-signed SKAdNetwork 4 copy for an operator-bound app",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Receive a production Apple-signed SKAdNetwork 4 copy for an operator-bound app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "received"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplePostback"
+              }
+            }
+          }
+        }
+      }
+    },
     "/.well-known/appattribution/report-attribution/": {
       "post": {
         "operationId": "receiveHostedAppleCopy",

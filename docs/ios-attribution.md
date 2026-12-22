@@ -9,7 +9,7 @@ The default store reports and links require no app changes. Teams that control t
 3. Apple's device sends the developer copy to the app owner's domain. A server-side relay forwards it to the authenticated product API. The receiver verifies the production signature and the numeric App Store ID before accepting counts.
 4. The dashboard, REST report and MCP get_report expose separate daily groups. No user-level matching is performed. This does not backfill historical campaigns.
 
-## Hosted AdAttributionKit copy endpoint
+## Hosted AdAttributionKit and SKAdNetwork 4 copy endpoints
 
 For a managed app the operator must first verify control of the App Store ID and the target workspace, get the owner's approval and set the API service's `INSTALLTALLY_IOS_BINDINGS` environment variable. Use one entry per verified app. This mapping lives exclusively in the deployment environment.
 
@@ -19,7 +19,9 @@ For a managed app the operator must first verify control of the App Store ID and
 
 Deploy the backend first and the website proxy second. With no binding the managed endpoint returns 404. The website forwards only HTTPS POST bodies on the Apple path to the configured API. Verify that an invalid JWS at `https://installtally.com/.well-known/appattribution/report-attribution/` returns 400 with routing configured, then validate real Apple delivery before claiming coverage. Only the signed numeric app ID selects the binding. The product must still belong to that workspace and have the same App Store ID. Remove the entry and redeploy to stop receiving copies.
 
-Use `https://installtally.com` for AttributionCopyEndpoint in this mode. Preserve any existing SKAdNetwork receiver and existing consent gates. Only a single component should update conversion values. A copy endpoint alone cannot make an ineligible ad or network send postbacks.
+Set `AttributionCopyEndpoint` to `https://installtally.com` for AdAttributionKit. To receive SKAdNetwork 4 copies, also verify rejection of unsigned payloads at `https://installtally.com/.well-known/skadnetwork/report-attribution/` and set `NSAdvertisingAttributionReportEndpoint` to the same origin. SKAdNetwork 2 and 3 are unsupported. Each key replaces the previous destination for that framework in new builds. Keep the old receiver available for older builds and restore the previous key in a new build to roll back.
+
+Preserve existing consent gates. Only a single component should update conversion values. A copy endpoint alone cannot make an ineligible ad or network send postbacks.
 
 ## Alternative owner-hosted relay for either framework
 

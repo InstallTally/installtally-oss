@@ -189,7 +189,7 @@ class BoundaryMiddleware:
             path.startswith("/r/")
             or path == "/private/provider-handoff"
             or path == "/v1/installs"
-            or path == ios_postbacks.COPY_PATH
+            or path in ios_postbacks.COPY_PATHS
             or path == "/health/operations"
             or (
                 self.oauth_server is not None
@@ -199,7 +199,7 @@ class BoundaryMiddleware:
             peer = (scope.get("client") or ("unknown", 0))[0]
             category, request_limit = (
                 ("apple-copy", self.redirect_limit)
-                if path == ios_postbacks.COPY_PATH
+                if path in ios_postbacks.COPY_PATHS
                 else ("registration", 20)
                 if path == "/register"
                 else ("oauth", self.public_limit)
@@ -423,7 +423,7 @@ def create_app(
         if "product_id" in request.path_params:
             await to_thread(ios_postbacks.ingest, service, owner(), request.path_params["product_id"], await json_body(request))
         elif not ios_bindings or not await to_thread(
-            ios_postbacks.hosted_copy, service, ios_bindings, await json_body(request)
+            ios_postbacks.hosted_copy, service, ios_bindings, await json_body(request), request.scope["path"]
         ):
             return JSONResponse({"error": "No Apple copy route"}, 404)
         return JSONResponse({"received": True})
@@ -586,7 +586,7 @@ def create_app(
             Route("/health/operations", operations),
             Route("/r/{slug}", redirect),
             Route("/v1/installs", install, methods=["POST"]),
-            Route(ios_postbacks.COPY_PATH, ios_postback, methods=["POST"]),
+            *(Route(path, ios_postback, methods=["POST"]) for path in ios_postbacks.COPY_PATHS),
             *product_routes,
             *(browser.routes(product_routes) if browser else []),
             *(oauth_server.routes() if oauth_server else []),
