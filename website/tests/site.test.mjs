@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const canonicalOrigin = new URL(process.env.PUBLIC_SITE_URL || 'https://fpmeasure.example').origin;
-const pages = ['/', '/pricing/', '/how-it-works/', '/privacy/', '/terms/', '/docs/', '/docs/quickstart/', '/docs/mcp/', '/docs/codex/', '/docs/claude/', '/docs/api/', '/docs/measurement/', '/docs/data-sources/', '/docs/security/', '/docs/google-play/', '/docs/google-play-sales/', '/docs/google-analytics/', '/docs/app-store/', '/docs/meta-ads/', '/guides/why-app-install-data-is-missing/', '/guides/measure-app-installs-without-sdk/', '/guides/google-play-install-clicks-vs-acquisitions/', '/guides/app-store-campaign-measurement/', '/demo/'];
+const pages = ['/', '/pricing/', '/how-it-works/', '/privacy/', '/terms/', '/docs/', '/docs/quickstart/', '/docs/mcp/', '/docs/codex/', '/docs/claude/', '/docs/api/', '/docs/measurement/', '/docs/data-sources/', '/docs/security/', '/docs/google-play/', '/docs/google-play-sales/', '/docs/google-analytics/', '/docs/app-store/', '/docs/meta-ads/', '/guides/why-app-install-data-is-missing/', '/guides/measure-app-installs-without-sdk/', '/guides/google-play-install-clicks-vs-acquisitions/', '/guides/app-store-campaign-measurement/', '/guides/appsflyer-alternative-without-sdk/', '/demo/'];
 const html = (path) => readFile(new URL(`../build${path}index.html`, import.meta.url), 'utf8');
 
 test('InstallTally brand and confirmed operator are consistent across public discovery surfaces', async () => {
