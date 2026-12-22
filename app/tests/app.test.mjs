@@ -1326,6 +1326,7 @@ test('owner connects RevenueCat per app; the key is never shown and viewers and 
   assert.doesNotMatch(await (await viewer.request(product)).text(), /\/revenuecat"/);
   let html = await (await owner.request(path)).text();
   assert.match(html, /<h1>Connect RevenueCat<\/h1>/);
+  assert.match(html, /name="include_ios"/);
   assert.match(plain(html), /Set Charts &amp; Metrics to read only and every other permission to no access\./);
   assert.equal((await viewer.request(path)).status, 403);
   const save = (browser, changes = {}) => browser.post(path + '?/save', { project_id: 'proj1a2b3c4d', api_key: key, expected_revision: '0', acknowledge_read_access: 'on', ...changes }, browser.csrf());
@@ -1338,10 +1339,11 @@ test('owner connects RevenueCat per app; the key is never shown and viewers and 
   assert.match(html, /RevenueCat did not accept this key/);
   assert.doesNotMatch(html, /uifixture/);
   assert.match(await (await save(owner, { api_key: 'goog_' + 'x'.repeat(30) })).text(), /This is a public app key/);
-  response = await save(owner);
+  response = await save(owner, { include_ios: 'on' });
   assert.equal(response.status, 303);
   html = await (await owner.request(response.headers.get('location'))).text();
   assert.match(plain(html), /Project proj1a2b3c4d\. The first import has not finished yet\./);
+  assert.match(plain(html), /App Store import enabled/);
   assert.match(html, /<h1>RevenueCat connection<\/h1>/);
   assert.doesNotMatch(html + output, /uifixture/);
   const page = await (await owner.request(product)).text();

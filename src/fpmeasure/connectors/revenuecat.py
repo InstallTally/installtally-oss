@@ -137,15 +137,15 @@ def _error_code(status, body=None):
     return "transport" if status >= 500 else "invalid"
 
 
-def fetch_proceeds(project_id, api_key, since, until, currency, *, opener=_open, pause=time.sleep):
-    """Google Play proceeds per day and attribution campaign, after store fees and taxes.
+def fetch_proceeds(project_id, api_key, since, until, currency, *, opener=_open, pause=time.sleep, store="play_store"):
+    """Single-store proceeds per day and attribution campaign, after store fees and taxes.
 
     The key needs only the charts read permission. Segments that are a total or
     RevenueCat's "Other" are left out; the caller keeps the campaigns it knows.
     A month in which "Other" holds money is listed in ``partial`` with the
     campaigns RevenueCat did name, because any other campaign may be inside it.
     """
-    if not PROJECT_ID.fullmatch(project_id) or not re.fullmatch("[A-Z]{3}", currency):
+    if store not in ("play_store", "app_store") or not PROJECT_ID.fullmatch(project_id) or not re.fullmatch("[A-Z]{3}", currency):
         raise RevenueCatError("invalid")
     found = {"currency": None, "rows": [], "partial": []}
     first = since
@@ -153,7 +153,7 @@ def fetch_proceeds(project_id, api_key, since, until, currency, *, opener=_open,
         last = min(until, first + timedelta(days=CHUNK_DAYS - 1))
         if first != since:
             pause(PAUSE_SECONDS)
-        part = _read(project_id, api_key, first, last, currency, opener)
+        part = _read(project_id, api_key, first, last, currency, opener, store)
         if found["currency"] not in (None, part["currency"]):
             raise RevenueCatError("invalid")
         found["currency"] = part["currency"]
@@ -165,11 +165,11 @@ def fetch_proceeds(project_id, api_key, since, until, currency, *, opener=_open,
     return found
 
 
-def _read(project_id, api_key, since, until, currency, opener):
+def _read(project_id, api_key, since, until, currency, opener, store):
     query = urllib.parse.urlencode({
         "start_date": since.isoformat(), "end_date": until.isoformat(), "resolution": "0",
         "segment": "attribution_campaign", "limit_num_segments": "1000", "currency": currency,
-        "filters": json.dumps([{"name": "store", "values": ["play_store"]}]),
+        "filters": json.dumps([{"name": "store", "values": [store]}]),
         "selectors": json.dumps({"revenue_type": "proceeds"}),
     })
     request = urllib.request.Request(f"{API}{project_id}/charts/revenue?{query}",

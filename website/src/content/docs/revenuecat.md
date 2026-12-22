@@ -1,15 +1,23 @@
 ---
-title: Return on ad spend for Android with RevenueCat
-description: Optional connection for Android apps that use RevenueCat. Import Google Play proceeds per campaign link and see a return on ad spend for each one.
+title: Return on ad spend with RevenueCat
+description: Import proceeds for matching campaign links. Google Play and optional App Store charts are read separately.
 section: docs
 order: 7
 ---
 
 Google Play reports how many people installed from a campaign, but not what they paid later. If your Android app uses RevenueCat, RevenueCat can split its proceeds by campaign, and InstallTally can read them for each campaign link. Each Android link then shows a return on ad spend.
 
-The connection is optional and Android only. You need the owner role in InstallTally.
+The connection is optional. You need the owner role in InstallTally.
 
-## Your app has to tell RevenueCat the campaign
+## App Store proceeds
+
+If your RevenueCat project already has an authorized source of matching `$campaign` tokens, select **Allow App Store proceeds** when saving the connection. For an existing connection, enter the project ID and key again. Older connections keep their original permissions until you opt in.
+
+Apple does not pass its campaign token to the installed app. A store link or an Apple attribution postback alone cannot associate a subscriber with a campaign. Never reconstruct that association from device or personal information. If RevenueCat has no matching token, the number stays unknown.
+
+For each link and date range, manual iOS revenue and Apple campaign proceeds take precedence. InstallTally uses RevenueCat as a fallback and never adds these amounts together. The return covers iOS spend through the latest matched payment or refund in the range. Each store has its own currency, report date and import status.
+
+## Android campaign setup
 
 RevenueCat knows the campaign of a purchase only if your app sets it. This is a small change in your app's code, so you may need your developer:
 
@@ -34,7 +42,7 @@ InstallTally checks the key with RevenueCat before it saves anything. The first 
 
 ## What the number means
 
-InstallTally reads RevenueCat's **Proceeds**: Google Play sales after Google's fee, taxes and refunds, per day in UTC. RevenueCat converts them to the currency of your ad spend. If RevenueCat does not offer that currency, the proceeds come in US dollars and the return stays empty, because the two currencies cannot be compared. If your Android ads are paid in more than one currency, InstallTally uses the one of the latest Android spend, and links paid in another currency show no return.
+InstallTally reads RevenueCat's **Proceeds** after store fees, taxes and refunds, per day in UTC. RevenueCat converts them to the currency of your ad spend. If RevenueCat does not offer that currency, the proceeds come in US dollars and the return stays empty. For multiple currencies, InstallTally prefers the latest spend on each platform.
 
 The return of a link divides its proceeds by its Android ad spend through the last imported day. Renewals count too, so the return grows as subscriptions renew. Days count as zero only from the first day RevenueCat ties a purchase to one of your links; before that, the return stays empty.
 
@@ -60,6 +68,4 @@ A missing number means unknown, not zero.
 
 Open the same page and choose **Disconnect RevenueCat**. Imports stop and InstallTally deletes the key. Proceeds that were already imported stay in your reports. To end access at RevenueCat as well, delete the key under Project settings → API keys.
 
-## Why not iPhone?
-
-The App Store does not tell the app which campaign link someone used, so the app cannot pass it to RevenueCat. Apple reports campaign proceeds itself; see [App Store reports](/docs/app-store/).
+Apple also reports campaign proceeds directly. See [App Store reports](/docs/app-store/).

@@ -147,13 +147,22 @@ def _google_analytics(db, tables, product_id, now):
     )]
 
 
-def _revenuecat(db, tables, product_id, now):
+def _revenuecat(db, tables, product_id, now, config):
     """An optional source like Google Analytics: listed only once it is connected."""
     row = _one(db, "SELECT * FROM revenuecat_connections WHERE product_id=? AND ciphertext IS NOT NULL", product_id) \
         if {"revenuecat_connections", "revenuecat_proceeds"} <= tables else None
     if row is None:
         return []
     found = _one(db, "SELECT 1 FROM revenuecat_proceeds WHERE product_id=? AND proceeds>0", product_id)
+    if {"revenuecat_ios_sync", "revenuecat_ios_proceeds"} <= tables:
+        ios = _one(db, "SELECT * FROM revenuecat_ios_sync WHERE product_id=? AND revision=?", product_id, row["revision"])
+        if ios:
+            ios_found = _one(db, "SELECT 1 FROM revenuecat_ios_proceeds WHERE product_id=? AND proceeds<>0", product_id)
+            if not config.get("android_package") or ios["last_status"] not in (None, "ok") or (
+                row["last_status"] in (None, "ok") and ios_found and (not found or (ios["through"] or "") < (row["through"] or ""))
+            ):
+                row = dict(row) | dict(ios)
+                found = ios_found
     status = {"auth": "authentication", "not_found": "permission"}.get(row["last_status"], row["last_status"])
     return [_judge(
         "revenuecat",
@@ -182,7 +191,7 @@ def _connections(db, tables, product_id, config, meta_ads, now):
         read() if needed <= tables else _line(provider, "not_connected")
         for provider, shown, needed, read in wanted
         if shown
-    ] + _google_analytics(db, tables, product_id, now) + _revenuecat(db, tables, product_id, now)
+    ] + _google_analytics(db, tables, product_id, now) + _revenuecat(db, tables, product_id, now, config)
 
 
 def overview(accounts, account_id, *, meta_ads=False, now=None):

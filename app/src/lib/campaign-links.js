@@ -96,7 +96,7 @@ export function explain(e, store, provider, today) {
   const roas = /** @type {Record<string,string>} */ ({
     ok: e.revenue_source === 'campaigns_file' ? `${revenue} of App Store proceeds through ${earned}${converted}, from your App Store Connect file.` : `${revenue} of revenue through ${earned}, from ${e.revenue_source}.`,
     at_least: e.revenue_source === 'revenuecat_connection'
-      ? `${revenue} of Google Play proceeds through ${earned}, from RevenueCat. Purchases without the campaign in RevenueCat are missing, so the real figure may be higher.`
+      ? `${revenue} of ${name} proceeds through ${earned}, from RevenueCat. Purchases without the campaign in RevenueCat are missing, so the real figure may be higher.`
       : `${revenue} of App Store proceeds through ${earned}${converted}. The real figure may be higher.`,
     exchange_rate_unknown: e.revenue_usd == null ? '' : `${money(e.revenue_usd, 'USD')} of App Store proceeds, but no exchange rate to ${e.currency} for ${earned}.`,
     revenue_unknown: apple ? 'Apple reports campaign revenue only for larger campaigns.' : 'Google Play does not report revenue per campaign. You can import it yourself under Import data.',

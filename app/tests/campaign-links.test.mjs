@@ -214,3 +214,9 @@ test('a late Google Play report offers Google Analytics only to someone who can 
   assert.deepEqual([play({ offerAnalytics: true }).action, play({ offerAnalytics: true }).page], ['See an early count with Google Analytics', 'google-analytics']);
   assert.equal(table(input).notes.find(note => note.term === 'App Store').page, 'app-store-campaigns');
 });
+
+test('RevenueCat attributes an explicitly matched iOS purchase to the App Store', () => {
+  const values = { revenue: 10, currency: 'USD', roas_status: 'at_least', roas_through: '2026-12-17', revenue_source: 'revenuecat_connection' };
+  const notes = explain(values, null, 'app_store', '2026-12-18');
+  assert.match(notes.find(n => n.term === 'ROAS').text, /App Store proceeds.*RevenueCat/);
+});

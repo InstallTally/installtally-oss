@@ -39,6 +39,7 @@ export const actions = {
       await api.saveRevenueCatConnection(event, workspace.id, event.params.product ?? '', {
         project_id: textField(form, 'project_id'),
         api_key: textField(form, 'api_key'),
+        include_ios: form.get('include_ios') === 'on',
         expected_revision: revision(form),
         acknowledge_read_access: form.get('acknowledge_read_access') === 'on'
       });

@@ -588,3 +588,82 @@ def test_http_routes_are_owner_only_and_never_return_the_key(state):
         assert rejected.status_code == 400 and KEY not in rejected.text
         gone = client.request("DELETE", path, headers=headers(), json={"expected_revision": 1})
         assert gone.status_code == 200 and gone.json()["connected"] is False
+
+
+def test_reader_requests_app_store_explicitly():
+    seen = []
+    fetch_proceeds(PROJECT, KEY, date(2026, 12, 14), date(2026, 12, 17), "PLN", store="app_store",
+                   opener=revenuecat([chart([("fp_a", "2026-12-15", 10.0)])], seen))
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(seen[0][0]).query)
+    assert json.loads(query["filters"][0]) == [{"name": "store", "values": ["app_store"]}]
+
+
+def test_opt_in_ios_has_separate_currency_and_no_inferred_zero(state, monkeypatch):
+    a, b = campaign(state, "both"), campaign(state, "missing")
+    spend(state, a, [("2026-12-15", 40.0)])
+    for link in (a, b):
+        spend(state, link, [("2026-12-15", 20.0)], platform="ios", currency="USD")
+    def fetch(project, key, since, until, currency, *, store="play_store"):
+        amount = 5 if store == "app_store" else 7
+        return {"currency": currency, "rows": [sold(a, "2026-12-15", amount)]}
+    state["connections"].fetch = fetch
+    connect(state, include_ios=True)
+    assert state["connections"].sync_all()["errors"] == 0
+    assert economics(state, a)["revenue"] == 7
+    ios = economics(state, a, "ios")
+    assert (ios["revenue"], ios["roas"], ios["roas_status"]) == (5, 0.25, "at_least")
+    assert economics(state, b, "ios")["revenue"] is None
+    assert get(state)["ios"]["campaigns"] == 1
+    monkeypatch.setattr(state["service"], "_commerce", lambda *args: ("2026-12-15", [{"proceeds_usd": 13}])
+                        if args[2] == "purchases" else (None, []))
+    assert economics(state, a, "ios")["revenue"] == 13
+
+
+def test_ios_refusal_does_not_break_android(state):
+    a = campaign(state)
+    spend(state, a, [("2026-12-15", 40.0)])
+    def fetch(project, key, since, until, currency, *, store="play_store"):
+        if store == "app_store":
+            raise RevenueCatError("auth")
+        return {"currency": currency, "rows": [sold(a, "2026-12-15", 7)]}
+    state["connections"].fetch = fetch
+    connect(state, include_ios=True)
+    assert state["connections"].sync_all()["errors"] == 1
+    assert get(state)["last_status"] == "ok"
+    assert get(state)["ios"]["last_status"] == "auth"
+    assert economics(state, a)["revenue"] == 7
+    app = overview(state["accounts"], state["owner"], now=NOW)["workspaces"][0]["products"][0]
+    assert next(c for c in app["connections"] if c["provider"] == "revenuecat")["state"] == "attention"
+
+
+def test_ios_only_product_never_reads_play(state):
+    state["pid"] = state["service"].create_product(
+        state["ws"], "orbit-ios", "Orbit iOS", ios_app_id="123456780", apple_provider_token="12345")["id"]
+    link = campaign(state, "ios")
+    spend(state, link, [("2026-12-15", 10)], platform="ios")
+    stores = []
+    def fetch(project, key, since, until, currency, *, store="play_store"):
+        stores.append(store)
+        return {"currency": currency, "rows": [sold(link, "2026-12-15", 3)]}
+    state["connections"].fetch = fetch
+    connect(state, include_ios=True)
+    state["connections"].sync_all()
+    assert stores == ["app_store", "app_store"]
+    assert economics(state, link, "ios")["roas"] == 0.3
+    products = overview(state["accounts"], state["owner"], now=NOW)["workspaces"][0]["products"]
+    assert any(line["state"] == "ok" for app in products for line in app["connections"] if line["provider"] == "revenuecat")
+
+
+def test_ios_reconnect_without_opt_in_stops_reads_and_project_switch_clears_history(state):
+    link = campaign(state, "ios")
+    spend(state, link, [("2026-12-15", 10)], platform="ios")
+    def fetch(project, key, since, until, currency, *, store="play_store"):
+        return {"currency": currency, "rows": [sold(link, "2026-12-15", 3)] if store == "app_store" else []}
+    state["connections"].fetch = fetch
+    connect(state, include_ios=True)
+    state["connections"].sync_all()
+    connect(state, expected_revision=1)
+    assert 'ios' not in get(state)
+    assert economics(state, link, "ios")["revenue"] == 3
+    connect(state, expected_revision=2, project_id="proj23456789")
+    assert economics(state, link, "ios")["revenue"] is None

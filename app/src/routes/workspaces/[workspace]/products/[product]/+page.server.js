@@ -36,7 +36,7 @@ export async function load(event) {
       canConnectAnalytics: workspace.role === 'owner' && Boolean(event.locals.me?.capabilities?.google_analytics_connections) && Boolean(product.config.android_package),
       canConnectSales: workspace.role === 'owner' && Boolean(event.locals.me?.capabilities?.google_play_sales) && Boolean(product.config.android_package),
       analytics: (connections ?? []).some((/** @type {any} */ item) => item.provider === 'google_analytics'),
-      canConnectRevenueCat: workspace.role === 'owner' && Boolean(event.locals.me?.capabilities?.revenuecat_connections) && Boolean(product.config.android_package),
+      canConnectRevenueCat: workspace.role === 'owner' && Boolean(event.locals.me?.capabilities?.revenuecat_connections) && Boolean(product.config.android_package || product.config.ios_app_id),
       revenuecat: (connections ?? []).some((/** @type {any} */ item) => item.provider === 'revenuecat'),
       metaAds: Boolean(event.locals.me?.capabilities?.meta_ads_connections),
       canConnectApple: workspace.role === 'owner' && Boolean(event.locals.me?.capabilities?.app_store_connections) && Boolean(product.config.ios_app_id),

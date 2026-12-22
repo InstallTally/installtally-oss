@@ -16,6 +16,7 @@ class ConnectInput(BaseModel):
     api_key: str = Field(repr=False)
     expected_revision: int = Field(ge=0)
     acknowledge_read_access: bool
+    include_ios: bool = False
 
 
 class RevisionInput(BaseModel):
