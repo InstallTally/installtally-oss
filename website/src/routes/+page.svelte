@@ -13,9 +13,9 @@
 <section class="hero wrap">
   <p class="eyebrow hero-label"><span class="status-dot" aria-hidden="true"></span> Built for your next app</p>
   <h1>Measure app installs.<br /><span>Skip the SDK.</span></h1>
-  <p class="hero-description">Understand where your app’s growth comes from.<br class="desktop-break" /> Shared campaign links. Aggregate reports. No tracking people.</p>
+  <p class="hero-description">Free, open-source app attribution.<br class="desktop-break" /> Shared campaign links. Aggregate reports. No tracking people.</p>
   <div class="hero-actions"><a class="button" href="https://app.installtally.com/login">Get started free <span aria-hidden="true">↗</span></a><a class="text-link" href="/demo/">See a sample report <span aria-hidden="true">→</span></a></div>
-  <p class="hero-footnote">Completely free <span aria-hidden="true">·</span> <a href="https://github.com/InstallTally/installtally-oss">Open source</a> <span aria-hidden="true">·</span> No app update required <span aria-hidden="true">·</span> <a href="/docs/mcp/">MCP</a> + <a href="/docs/api/">API</a></p>
+  <p class="hero-footnote"><a href="https://github.com/InstallTally/installtally-oss">Open source on GitHub</a> <span aria-hidden="true">·</span> No app update required <span aria-hidden="true">·</span> <a href="/docs/mcp/">MCP</a> + <a href="/docs/api/">API</a></p>
   <div class="hero-report"><SampleReport /></div>
   <p class="report-caption">Installation counts come from provider reports, not link clicks. <a href="/docs/measurement/">Know what you’re measuring →</a></p>
 </section>
@@ -31,6 +31,21 @@
     <div><p class="eyebrow">Privacy is the starting point</p><h2>Measure the campaign.<br /><span>Leave people out of it.</span></h2><p>The default model uses aggregate outcomes and shared links. Your measurement shouldn’t need a profile of the person behind every install.</p><a class="text-link" href="/privacy/">Read the privacy approach <span aria-hidden="true">→</span></a></div>
     <dl class="privacy-list"><div><dt>No attribution SDK</dt><dd>No measurement code added to your app.</dd></div><div><dt>No per-click identifiers</dt><dd>Shared campaign tags, without individual click records.</dd></div><div><dt>No invented certainty</dt><dd>Missing data stays missing. Clicks stay clicks.</dd></div></dl>
   </div>
+</section>
+
+<section id="open-source" class="source-section wrap section-space">
+  <div>
+    <p class="eyebrow">Open source</p>
+    <h2>Don’t take our word for it.<br />Read the code.</h2>
+    <p>See how InstallTally counts installs, calculates cost per install and hides small groups to protect privacy.</p>
+    <a class="button" href="https://github.com/InstallTally/installtally-oss">View on GitHub <span aria-hidden="true">↗</span></a>
+  </div>
+  <ul>
+    <li><a href="https://github.com/InstallTally/installtally-oss/tree/main/src/fpmeasure">Backend <code>src/fpmeasure/</code></a></li>
+    <li><a href="https://github.com/InstallTally/installtally-oss/tree/main/app/src">Dashboard <code>app/src/</code></a></li>
+    <li><a href="https://github.com/InstallTally/installtally-oss/blob/main/src/fpmeasure/metrics.py">Attribution logic <code>metrics.py</code></a></li>
+    <li><a href="https://github.com/InstallTally/installtally-oss/blob/main/LICENSE">License <code>AGPL-3.0</code></a></li>
+  </ul>
 </section>
 
 <section class="agent-section wrap section-space">
