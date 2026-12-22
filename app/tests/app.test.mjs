@@ -1660,6 +1660,17 @@ test('Apple owner discovery and key lifecycle work through server forms and JSON
   assert.match(await (await owner.request(path)).text(), /customer-apple/);
 });
 
+test('iOS attribution displays visible groups and respects receipt dates for viewers', async () => {
+  const viewer = new Browser(); await viewer.login('store-viewer');
+  const product = await storeProduct(viewer);
+  const overview = await (await viewer.request(product)).text();
+  assert.match(overview, /iOS ad attribution/);
+  assert.match(overview, /sample\.network[\s\S]*0012[\s\S]*fine 3 × 7/);
+  assert.doesNotMatch(overview, /hidden\.network/);
+  const before = await (await viewer.request(product + '?since=2026-10-01&until=2026-10-29')).text();
+  assert.doesNotMatch(before, /sample\.network|iOS ad attribution/);
+});
+
 test('Apple analytics keep period provenance, noise, pagination and viewer access separate from key controls', async () => {
   const owner = new Browser(); await owner.login('store-owner');
   const viewer = new Browser(); await viewer.login('store-viewer');

@@ -527,7 +527,7 @@ def build_mcp(service: Service, workspace: str | None = None, sources=None, *, p
         until: str | None = None,
         test_mode: bool = False,
     ) -> dict:
-        """Read product evidence in inclusive UTC date range, separated by source/currency. Does not equate clicks with installs."""
+        """Read inclusive product evidence by source and currency. Keep clicks, installs and ios_postbacks separate. Postbacks use local receipt dates and can repeat across windows. Small groups are hidden and unsigned values cannot verify revenue."""
         return service.report(owner(product_id), product_id, since, until, test_mode)
 
     @mcp.tool(title="Download optional referral-mode Flutter SDK", annotations=read)

@@ -1,4 +1,5 @@
 <script>
+  import { postbackRows } from '#lib/ios-postbacks.js';
   import AppleProviderHelp from "#lib/components/AppleProviderHelp.svelte";
   import SetupStatus from '#lib/components/SetupStatus.svelte';
   import Connections from '#lib/components/Connections.svelte';
@@ -15,6 +16,7 @@
   const filtered = $derived(Boolean(data.dates.since || data.dates.until));
   const campaigns = $derived(campaignTable({ links: data.links, results: data.report.link_results ?? [], spendRows: data.report.spend_rows, labels: data.labels, today: data.report.generated_at.slice(0, 10), filtered, offerAnalytics: data.canConnectAnalytics && !data.analytics }));
   const spendDays = $derived(dailySpend(data.report.spend_rows, data.links, data.labels));
+  const postbacks = $derived(postbackRows(data.report));
   /** Product totals per store. Google Play and App Store measure different things and are never added. */
   const play = $derived(data.report.store_results?.google_play ?? null);
   const appStore = $derived(data.report.store_results?.app_store ?? null);
@@ -36,7 +38,7 @@
 </script>
 <svelte:head><title>{data.product.name} report · InstallTally</title></svelte:head>
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Workspaces</a><span aria-hidden="true">/</span><a href={`/workspaces/${data.workspace.id}`}>{data.workspace.name}</a><span aria-hidden="true">/</span><span>{data.product.name}</span></nav>
-<div class="page-heading"><div><p class="eyebrow">Acquisition evidence</p><h1>{data.product.name}</h1><p>Store reports, campaign links and the limits of what they tell you.</p></div><span class="tag">{data.product.config.measurement_mode === 'aggregate' ? 'Aggregate · no SDK' : 'Optional referral mode'}</span></div>
+<div class="page-heading"><div><p class="eyebrow">Acquisition evidence</p><h1>{data.product.name}</h1><p>Store reports, campaign links and the limits of what they tell you.</p></div><span class="tag">{data.product.config.measurement_mode === 'aggregate' ? 'Aggregate measurement' : 'Optional referral mode'}</span></div>
 <nav class="section-nav" aria-label="Product sections"><a href="#connections">Data sources</a><a href="#links">Campaign links</a><a href="#report">Store results</a><a href="#store-reports">Google Play reports</a>{#if data.workspace.role !== 'viewer'}<a href="#import">Import data</a>{/if}<a href="#coverage">Coverage</a></nav>
 {#if data.notice}<p class="notice" role="status">{data.notice}</p>{/if}
 {#if form?.message}<p class="notice error" role="alert">{form.message}</p>{/if}
@@ -61,6 +63,24 @@
   {#if data.workspace.role !== 'viewer'}<details><summary>Create a campaign link</summary><form method="POST" action="?/createLink" class="form-grid"><input type="hidden" name="_csrf" value={data.csrf} /><label>Link name<input name="name" required placeholder="Launch campaign" /></label><label>Channel<input name="channel" required placeholder="google" /></label><label>Country<input name="country" required placeholder="PL" /></label><label>Ad identifier<input name="ad" required placeholder="launch-01" /></label><label class="checkbox"><input type="checkbox" name="test_mode" />Test link (excluded from live first-party reports)</label><button class="button">Create link</button></form><p class="small muted">Creating a link does not change any active ads.</p></details>{/if}
   </CampaignTable>
 </section>
+{#if postbacks.length}
+  <section class="report-section">
+    <h2>iOS ad attribution</h2>
+    <p class="small muted">Apple sends these reports after a delay. Dates show when they arrived. One download can appear in several windows. Keep these counts separate from store downloads.</p>
+    <p class="small muted">Source IDs may be partial. Apple does not sign conversion values. Groups and values with fewer than five reports are hidden.</p>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to scroll the table.) -->
+    <div class="table-scroll" role="region" aria-label="iOS ad attribution" tabindex="0">
+      <table>
+        <thead><tr><th>Received</th><th>Framework</th><th>Network</th><th>Source ID</th><th>Type</th><th>Window</th><th>Reports</th><th>Unsigned values</th></tr></thead>
+        <tbody>
+          {#each postbacks as row}
+            <tr><td class="nowrap">{row.received_day}</td><td>{row.framework}</td><td>{row.network}</td><td>{row.source_identifier}</td><td>{row.conversion_type}</td><td>{row.window}</td><td>{row.postbacks}</td><td>{row.values}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{/if}
 <section id="report" class="report-section">
   <div class="section-heading"><div><h2>Store results</h2><p class="small muted">Installs as each store reports them. Google Play counts store-listing acquisitions and the App Store counts downloads, so the two stay separate.</p></div></div>
   {#if !play && !appStore}

@@ -8,5 +8,6 @@ reports
 .env*
 **/.dart_tool
 **/build
+**/.build
 **/.gradle
 dist

@@ -171,6 +171,14 @@ if __name__ == "__main__":
             android_package="com.example.store",
             ios_app_id="1234567890",
         )["id"]
+        with service.db() as db:
+            db.executemany(
+                "INSERT INTO ios_counts VALUES (?,?,?,?,?,?,?,?,?)",
+                [(store_product, "2026-10-30", "AdAttributionKit", "sample.network", "0012",
+                  "download", 0, "fine:3", 7),
+                 (store_product, "2026-10-30", "SKAdNetwork", "hidden.network", "0013",
+                  "redownload", 1, "fine:2", 4)],
+            )
         reports = StoreReports(service)
         for source_id in ("play", "empty"):
             reports.bind_google_play(

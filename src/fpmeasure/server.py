@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException
 from urllib.parse import urlsplit
 
 from fpmeasure.service import Service, ServiceError
+from fpmeasure import ios_postbacks
 from fpmeasure.accounts import AccountError, PermissionDenied
 from fpmeasure.report_sources import ReportSources, SourceEnabledInput, StoreSyncInput
 from fpmeasure.store_reports import SnapshotNotFound
@@ -188,6 +189,7 @@ class BoundaryMiddleware:
             path.startswith("/r/")
             or path == "/private/provider-handoff"
             or path == "/v1/installs"
+            or path in ios_postbacks.COPY_PATHS
             or path == "/health/operations"
             or (
                 self.oauth_server is not None
@@ -196,7 +198,9 @@ class BoundaryMiddleware:
         ):
             peer = (scope.get("client") or ("unknown", 0))[0]
             category, request_limit = (
-                ("registration", 20)
+                ("apple-copy", self.redirect_limit)
+                if path in ios_postbacks.COPY_PATHS
+                else ("registration", 20)
                 if path == "/register"
                 else ("oauth", self.public_limit)
                 if path in ("/authorize", "/token", "/revoke")
@@ -277,7 +281,16 @@ def create_app(
     worker=None,
     workers=(),
     public_host_aliases=(),
+    ios_bindings=None,
 ):
+    if ios_bindings is None:
+        ios_bindings = {}
+    if not isinstance(ios_bindings, dict) or any(
+        not app_id.isdecimal() or not isinstance(pair, list) or len(pair) != 2
+        or not all(isinstance(item, str) and item for item in pair)
+        for app_id, pair in ios_bindings.items()
+    ):
+        raise ValueError("Invalid iOS postback routing configuration")
     aliases = host_aliases(public_host_aliases, urlsplit(service.public_url).hostname)
     if browser is not None and browser.oauth is not None:
         if oauth_server is not None and oauth_server is not browser.oauth:
@@ -357,7 +370,7 @@ def create_app(
     async def json_body(request):
         try:
             data = await request.json()
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, UnicodeDecodeError, RecursionError):
             raise ServiceError("Expected a JSON object") from None
         if not isinstance(data, dict):
             raise ServiceError("Expected a JSON object")
@@ -403,6 +416,17 @@ def create_app(
         return JSONResponse(
             service.integration_status(owner(), request.path_params["product_id"])
         )
+
+    async def ios_postback(request):
+        if len(await request.body()) > 16384:
+            raise ServiceError("Postback too large")
+        if "product_id" in request.path_params:
+            await to_thread(ios_postbacks.ingest, service, owner(), request.path_params["product_id"], await json_body(request))
+        elif not ios_bindings or not await to_thread(
+            ios_postbacks.hosted_copy, service, ios_bindings, await json_body(request), request.scope["path"]
+        ):
+            return JSONResponse({"error": "No Apple copy route"}, 404)
+        return JSONResponse({"received": True})
 
     async def report(request):
         test = request.query_params.get("test_mode", "false")
@@ -542,6 +566,7 @@ def create_app(
         ),
         Route("/v1/products/{product_id}/integration", integration),
         Route("/v1/products/{product_id}/report", report),
+        Route("/v1/products/{product_id}/ios-postbacks", ios_postback, methods=["POST"]),
         Route("/v1/products/{product_id}/store-sources", store_source_index),
         Route("/v1/products/{product_id}/store-sources/{source_id}", store_source_enabled, methods=["GET", "PUT"]),
         Route("/v1/products/{product_id}/store-sources/{source_id}/reports", store_report_index),
@@ -561,6 +586,7 @@ def create_app(
             Route("/health/operations", operations),
             Route("/r/{slug}", redirect),
             Route("/v1/installs", install, methods=["POST"]),
+            *(Route(path, ios_postback, methods=["POST"]) for path in ios_postbacks.COPY_PATHS),
             *product_routes,
             *(browser.routes(product_routes) if browser else []),
             *(oauth_server.routes() if oauth_server else []),
@@ -716,6 +742,7 @@ def main():
 
         uvicorn.run(
             create_app(service, cfg.get("credentials", {}), browser=browser, worker=worker, workers=workers,
+                ios_bindings=json.loads(os.environ.get("INSTALLTALLY_IOS_BINDINGS", "{}")),
                 public_host_aliases=cfg.get("public_host_aliases", ())),
             host=cfg.get("host", "127.0.0.1"),
             port=int(os.environ.get("PORT", cfg.get("port", 8766))),

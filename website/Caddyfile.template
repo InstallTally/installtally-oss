@@ -3,7 +3,36 @@
 	auto_https off
 }
 
+(copyReceiver) {
+	request_body {
+		max_size 16384
+	}
+	reverse_proxy @@API_ORIGIN@@ {
+		header_up -*
+		header_up Host @@API_HOST@@
+		header_up Content-Type application/json
+	}
+}
+
 :{$PORT:8080} {
+	@appleCopy {
+		host @@SITE_HOST@@
+		method POST
+		path /.well-known/appattribution/report-attribution/
+	}
+	@skanCopy {
+		host @@SITE_HOST@@
+		method POST
+		path /.well-known/skadnetwork/report-attribution/
+	}
+	handle @appleCopy {
+		rewrite * /.well-known/appattribution/report-attribution/?
+		import copyReceiver
+	}
+	handle @skanCopy {
+		rewrite * /.well-known/skadnetwork/report-attribution/?
+		import copyReceiver
+	}
 	@health path /healthz
 	handle @health {
 		header X-Robots-Tag noindex
