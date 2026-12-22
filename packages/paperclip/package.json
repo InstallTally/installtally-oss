@@ -1,0 +1,25 @@
+{
+  "name": "paperclip-plugin-installtally",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "paperclipPlugin": {
+    "manifest": "manifest.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@paperclipai/plugin-sdk": "2026.1214.0",
+    "@paperclipai/shared": "^2026.1214.0",
+    "zod": "^4.6.6"
+  },
+  "files": [
+    "manifest.js",
+    "connector.js",
+    "worker.js"
+  ],
+  "engines": {
+    "node": ">=24.11.0"
+  }
+}
