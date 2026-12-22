@@ -1,0 +1,38 @@
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:8080} {
+	@health path /healthz
+	handle @health {
+		header X-Robots-Tag noindex
+		header Cache-Control no-store
+		respond "ok" 200
+	}
+	handle {
+		@alternate not host @@SITE_HOST@@
+		redir @alternate @@SITE_ORIGIN@@{uri} 308
+		root * /srv
+		encode zstd gzip
+		header {
+			X-Content-Type-Options nosniff
+			Strict-Transport-Security "max-age=31536000"
+			Referrer-Policy strict-origin-when-cross-origin
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+			Cache-Control "public, max-age=0, must-revalidate"
+			-Server
+		}
+		@download path *.md *.json *.zip /llms.txt /llms-full.txt
+		header @download X-Robots-Tag noindex
+		@markdown path_regexp markdown ^(/.*)\.md$
+		header @markdown {
+			Content-Type "text/markdown; charset=utf-8"
+			Link "<@@SITE_ORIGIN@@{re.markdown.1}/>; rel=\"canonical\""
+		}
+		@immutable path /_app/immutable/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+}

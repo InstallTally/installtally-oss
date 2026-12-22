@@ -1,0 +1,80 @@
+{
+  "title": "Connect Google Play reports",
+  "scope": "The reader needs developer-account-wide nonfinancial report access. InstallTally fetches reports for the selected package; the provider permission is broader.",
+  "steps": [
+    {
+      "id": "account",
+      "title": "Confirm your Play account",
+      "instructions": "Open Play Console and choose the developer account containing your registered Android package.",
+      "output": "The intended developer account.",
+      "recovery": "A Google Cloud project name does not identify a Play account. Resolve account selection before granting access.",
+      "source_url": "https://support.google.com/googleplay/android-developer/answer/6135870?hl=en",
+      "destination_url": "https://play.google.com/console/",
+      "verification": "owner_confirmation"
+    },
+    {
+      "id": "reader",
+      "title": "Choose or create your own reader",
+      "instructions": "In the intended Google Cloud project, open IAM & Admin \u2192 Service Accounts. Reuse your chosen reader, or choose Create service account and name it InstallTally reports. No project Owner or Editor role is needed for this reader.",
+      "output": "The service-account email to invite in Play Console.",
+      "recovery": "If creation is unavailable, ask your Cloud administrator. A managed InstallTally reader is not yet available.",
+      "source_url": "https://docs.cloud.google.com/iam/docs/service-accounts-create",
+      "destination_url": "https://console.cloud.google.com/iam-admin/serviceaccounts",
+      "verification": "owner_confirmation"
+    },
+    {
+      "id": "key",
+      "title": "Download the JSON key",
+      "instructions": "Select the service account \u2192 Keys \u2192 Add key \u2192 Create new key \u2192 JSON \u2192 Create. Keep the downloaded file private.",
+      "output": "A service-account JSON file for private selection.",
+      "recovery": "If organizational policy blocks keys, ask your administrator for an approved reader. Do not disable the policy.",
+      "source_url": "https://docs.cloud.google.com/iam/docs/keys-create-delete",
+      "destination_url": null,
+      "verification": "owner_confirmation"
+    },
+    {
+      "id": "play_access",
+      "title": "Invite the report reader",
+      "instructions": "In Play Console \u2192 Users and permissions \u2192 Invite new users, enter the exact service-account email. Grant account-wide View app information and download bulk reports (read-only) / View app information (non-financial). Send the invitation.",
+      "output": "Nonfinancial report access for that reader.",
+      "recovery": "If invitation controls are absent, ask the Play account owner. Do not grant publishing or financial permissions.",
+      "source_url": "https://support.google.com/googleplay/android-developer/answer/6135870?hl=en",
+      "destination_url": null,
+      "verification": "owner_confirmation"
+    },
+    {
+      "id": "bucket",
+      "title": "Copy the report location",
+      "instructions": "Open Manage account \u2192 Play apps reports \u2192 Statistics. Use Copy Cloud Storage URI. Put the copied location in InstallTally\u2019s report bucket field.",
+      "output": "The real pubsite_prod_rev report location for this account.",
+      "recovery": "Do not derive it from the developer ID or create a new bucket. Ask the account owner if the control is absent.",
+      "source_url": "https://support.google.com/googleplay/android-developer/answer/6135870?hl=en",
+      "destination_url": null,
+      "verification": "owner_confirmation"
+    },
+    {
+      "id": "private_file",
+      "title": "Select your reader file",
+      "instructions": "Choose the downloaded JSON using the private file input. Confirm the intended reader and account-wide scope before transfer. Never paste file contents into chat.",
+      "output": "A private credential receipt, separate from report access.",
+      "recovery": "Wrong file or account: choose the intended reader. A saved key does not prove a successful import.",
+      "source_url": "https://docs.cloud.google.com/iam/docs/keys-create-delete",
+      "destination_url": null,
+      "verification": "private_receipt"
+    },
+    {
+      "id": "verify_reports",
+      "title": "Verify acquisition reports",
+      "instructions": "Resume setup using the verified bucket. Check actual store-listing acquisition rows and the next scheduled import. Preserve visit-date reporting separately from install totals.",
+      "output": "Evidence of access, imported periods and later scheduled imports.",
+      "recovery": "Missing, forbidden and empty reports have different meanings. Resolve permissions or wait for the provider; never invent installation counts.",
+      "source_url": "https://support.google.com/googleplay/android-developer/answer/6135870?hl=en",
+      "destination_url": null,
+      "verification": "provider_check"
+    }
+  ],
+  "provider": "google_play",
+  "revision": "2026-11-05.1",
+  "source_reviewed_at": "2026-11-05",
+  "console_verified_at": null
+}

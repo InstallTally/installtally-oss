@@ -1,0 +1,20 @@
+name: fpmeasure_flutter
+description: First-party campaign attribution for product-scoped fpmeasure services.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+  flutter: '>=3.24.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  http: '>=1.2.0 <2.0.0'
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.fpmeasure.flutter
+        pluginClass: FpmeasurePlugin

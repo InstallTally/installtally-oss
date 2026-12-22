@@ -1,0 +1,16 @@
+{
+  "name": "installtally",
+  "owner": {
+    "name": "MYMOBI Roman Barzyczak"
+  },
+  "plugins": [
+    {
+      "name": "installtally",
+      "source": "./",
+      "description": "Set up privacy-first app acquisition measurement and run read-only readiness diagnostics through MCP.",
+      "version": "0.1.9",
+      "repository": "https://github.com/InstallTally/installtally-ai-plugins"
+    }
+  ],
+  "description": "InstallTally setup and read-only measurement diagnostics for coding agents."
+}

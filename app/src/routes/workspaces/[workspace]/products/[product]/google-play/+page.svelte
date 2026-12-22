@@ -1,0 +1,31 @@
+<script>
+  let { data, form } = $props();
+  const base = $derived(`/workspaces/${data.workspace.id}/products/${data.product.id}`);
+</script>
+<svelte:head><title>Connect Google Play · InstallTally</title></svelte:head>
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href={base}>{data.product.name}</a><span aria-hidden="true">/</span><span>Google Play connection</span></nav>
+<div class="page-heading"><div><p class="eyebrow">{data.product.config.android_package}</p><h1>{data.connection ? 'Google Play connection' : 'Connect Google Play'}</h1><p>Import store-listing acquisition reports without an app SDK or release.</p></div></div>
+{#if data.notice}<p class="notice" role="status">{data.notice}</p>{/if}
+{#if form?.message}<p class="notice error" role="alert">{form.message}</p>{/if}
+{#if data.connection}<section class="report-section"><h2>{data.connection.credential_state === 'configured' ? 'Saved credentials' : 'Disconnected'}</h2><p>Source: {data.sourceId}. Credentials version {data.connection.credential_revision}. Source {data.connection.source.enabled ? 'enabled' : 'disabled'}.</p><a href={`${base}/sources/${data.sourceId}`}>View reports, attempts and worker status</a><p class="small muted">Google access is checked when a report is fetched. Saving a key does not prove permission, available reports or fresh data.</p>{#if !data.connection.source.enabled}<p class="notice">This source remains disabled when you replace its key. Enable it from the report page when you are ready.</p>{/if}</section>{/if}
+<section class="report-section"><h2>Prepare read-only access</h2>
+  <ol><li>Create a dedicated Google service account for this connection and download its JSON key. Avoid granting unrelated Cloud roles.</li><li>Invite its email in Play Console → Users and permissions. Grant the account-level read-only permission “View app information and download bulk reports.” Publishing and financial permissions are unnecessary.</li><li>Find the report bucket URI in Play Console’s monthly report downloads. Use its bucket name, beginning with <code>pubsite_prod_</code>.</li></ol>
+  <p>Google’s bulk-report permission covers all apps in that developer account. InstallTally fetches supported acquisition files for the package shown above. <a href="https://support.google.com/googleplay/android-developer/answer/6135870?hl=en">Google’s report access instructions</a>.</p>
+  <p class="notice">Newly granted Google Play permissions may take time to become effective. An initial access-denied error does not by itself mean your key is wrong. Verify the reader and account-wide report permission, then allow time before retrying from the report page or through your AI assistant. Permission failures need an explicit retry; no completion time is guaranteed.</p>
+  <p class="small muted">Upload the key using this private form. It is encrypted in service storage; encryption keys are kept separately. Keep provider credentials out of AI chats and MCP calls. Your organization may prohibit service-account keys; this connection method needs an approved dedicated key.</p>
+</section>
+<section class="report-section"><h2>{data.connection ? 'Replace credentials' : 'Save connection'}</h2>
+  <form method="POST" action="?/save" enctype="multipart/form-data" class="form-grid">
+    <input type="hidden" name="_csrf" value={data.csrf} /><input type="hidden" name="expected_revision" value={data.connection?.credential_revision ?? 0} />
+    <label>Source identifier<input name="source_id" value={data.sourceId ?? 'google-play'} pattern={'[a-z0-9]([a-z0-9_]|-){0,62}'} maxlength="63" readonly={Boolean(data.connection)} required /><small>Lowercase letters, numbers, underscores or hyphens.</small></label>
+    {#if !data.connection}<label>Report bucket<input name="bucket" placeholder="pubsite_prod_rev_…" maxlength="100" required /><small>Copy the bucket name from your Play Console export. No <code>gs://</code> prefix or file path.</small></label>{/if}
+    <label>Service-account JSON key<input type="file" name="credentials" accept="application/json,.json" required /><small>One file, up to 64 KiB. Keys are never displayed after saving.</small></label>
+    <label>Recent months to refresh<input name="months_back" type="number" min="1" max="24" value={data.connection?.months_back ?? 3} required /><small>Includes the current UTC month. Earlier history is not certified complete.</small></label>
+    <fieldset><legend>Report breakdowns</legend><label class="checkbox"><input type="checkbox" name="breakdown" value="country" checked={data.connection?.breakdowns.includes('country') ?? true} />Country</label><label class="checkbox"><input type="checkbox" name="breakdown" value="traffic_source" checked={data.connection?.breakdowns.includes('traffic_source') ?? true} />Traffic source</label><small>Overlapping views are kept separate.</small></fieldset>
+    <label class="checkbox"><input type="checkbox" name="acknowledge_account_wide_access" required />I am authorized to connect this source and understand that Google’s read-only bulk-report permission covers the developer account.</label>
+    <button class="button">{data.connection ? 'Replace credentials' : 'Save connection'}</button>
+  </form>
+  <p class="small muted">The worker checks sources on its next cycle. Reports can be delayed or unavailable; inspect the recorded attempt before relying on results. During rotation, verify the new key works before deleting the old key in Google Cloud.</p>
+</section>
+{#if data.connection?.credential_state === 'configured'}<section class="report-section"><h2>Disconnect this source</h2><p>Stop imports and remove the active encrypted key from InstallTally. Existing reports remain available. This does not revoke Google permissions or erase retained backups.</p><form method="POST" action="?/disconnect"><input type="hidden" name="_csrf" value={data.csrf} /><input type="hidden" name="source_id" value={data.sourceId} /><input type="hidden" name="expected_revision" value={data.connection.credential_revision} /><button class="secondary">Disconnect source</button></form></section>{/if}
+<p class="small muted">Remove the service account from Play Console and delete its Google Cloud key when access is no longer needed. InstallTally does not change Google permissions, ads or budgets.</p>

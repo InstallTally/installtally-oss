@@ -1,0 +1,16 @@
+{
+  "synthetic": true,
+  "product": {"slug": "orbit-notes-demo", "name": "Orbit Notes", "android_package": "com.example.orbitnotes", "measurement_mode": "aggregate"},
+  "period": {"since": "2026-10-01", "until": "2026-10-07", "label": "Oct 1–7, 2026"},
+  "source": "synthetic-play-report",
+  "test_link": {"name": "Launch test", "channel": "meta", "country": "US", "ad": "launch-intro", "test_mode": true},
+  "before_import": {"measurement_mode": "aggregate", "totals": {"clicks": null, "installs": null}, "aggregate_outcomes": [], "revenue_status": "unavailable"},
+  "after_import": {"measurement_mode": "aggregate", "totals": {"clicks": null, "installs": null}, "revenue_status": "unavailable"},
+  "native_sources": {"sources": [], "next_offset": null},
+  "rows": [
+    {"day": "2026-10-01", "channel": "Search", "campaign": "Launch week", "country": "US", "platform": "android", "installs": 312, "revenue": null, "currency": ""},
+    {"day": "2026-10-01", "channel": "Newsletter", "campaign": "Made for makers", "country": "US", "platform": "android", "installs": 246, "revenue": null, "currency": ""},
+    {"day": "2026-10-01", "channel": "Social", "campaign": "Build in public", "country": "US", "platform": "android", "installs": 168, "revenue": null, "currency": ""},
+    {"day": "2026-10-01", "channel": "Website", "campaign": "Product journal", "country": "US", "platform": "android", "installs": 114, "revenue": null, "currency": ""}
+  ]
+}

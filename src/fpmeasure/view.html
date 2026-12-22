@@ -1,0 +1,129 @@
+<!doctype html>
+<!--
+THESIS: a plain daily report that says what to do with each channel in one sentence, then the few numbers behind it; refuses dashboards, tiles, decoration and jargon.
+OWN-WORLD: a well-set business statement. System type on a plain ground, one table with tabular figures, decisions as small tinted chips with a word and a glyph.
+STORY: read "Co zrobić", glance at the table, open a detail only when a line surprises you.
+FIRST VIEWPORT: heading and "dane do" date, the "Co zrobić" list, the results table; details collapsed below.
+FORM: report document, pinned by the owner ("prosta tabela PL"), 2026-10-30.
+-->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Raport reklam</title>
+<style>
+:root {
+  --ground: #ffffff;
+  --ink: #1a1a1a;
+  --ink-2: #5c5c5c;
+  --rule: #e2e2e2;
+  --accent: #0a66c2;
+  --scale-bg: #e3f4e8; --scale-ink: #14532d;
+  --iterate-bg: #fdf1d8; --iterate-ink: #713f00;
+  --stop-bg: #fde4e4; --stop-ink: #8f1d1d;
+  --none-bg: #eef0f2; --none-ink: #3f3f46;
+  --hold-bg: #fff7cc; --hold-ink: #5c4500;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #141414;
+    --ink: #ededed;
+    --ink-2: #a3a3a3;
+    --rule: #2e2e2e;
+    --accent: #6cb2ff;
+    --scale-bg: #16351f; --scale-ink: #a7e3b9;
+    --iterate-bg: #3a2a0c; --iterate-ink: #f6cf7f;
+    --stop-bg: #401818; --stop-ink: #f7aaaa;
+    --none-bg: #262626; --none-ink: #c7c7c7;
+    --hold-bg: #3a3410; --hold-ink: #ecd97a;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+main { max-width: 60rem; margin: 0 auto; padding: 40px 24px 80px; }
+@media (max-width: 600px) { main { padding: 24px 16px 64px; } }
+[hidden] { display: none !important; }
+
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+h1 { margin: 0; font-size: 1.75rem; font-weight: 650; line-height: 1.2; }
+.as-of { margin: 4px 0 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.picker { color: var(--ink-2); font-size: .9375rem; }
+select { font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink-2); border-radius: 4px; padding: 3px 6px; margin-left: 6px; }
+
+h2 { margin: 2.5rem 0 .75rem; font-size: 1.25rem; font-weight: 650; line-height: 1.3; }
+h3 { margin: 1.5rem 0 .5rem; font-size: 1rem; font-weight: 650; }
+p, li, dd { max-width: 70ch; }
+
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo li { max-width: none; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.todo li:first-child { border-top: 1px solid var(--rule); }
+.todo .chip { margin-right: 8px; }
+
+.chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: var(--none-bg);
+  color: var(--none-ink);
+}
+.chip.scale { background: var(--scale-bg); color: var(--scale-ink); }
+.chip.iterate { background: var(--iterate-bg); color: var(--iterate-ink); }
+.chip.stop { background: var(--stop-bg); color: var(--stop-ink); }
+.chip.on_hold { background: var(--hold-bg); color: var(--hold-ink); }
+
+.scroll { overflow-x: auto; max-width: 100%; }
+.scroll:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 12px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; vertical-align: baseline; }
+th:first-child { padding-left: 0; text-align: left; white-space: normal; min-width: 12rem; }
+td:last-child { padding-right: 0; }
+td.text { text-align: left; white-space: normal; min-width: 14rem; }
+th.text { text-align: left; }
+thead th { color: var(--ink-2); font-size: .875rem; font-weight: 500; vertical-align: bottom; }
+tbody th { font-weight: 400; }
+tr.channel th { font-weight: 650; }
+tr.ad th { padding-left: 20px; color: var(--ink-2); }
+.note { margin: 12px 0 0; color: var(--ink-2); font-size: .9375rem; }
+
+details { margin-top: 1.25rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+details + details { margin-top: 0; }
+summary { cursor: pointer; font-weight: 650; }
+summary:hover { color: var(--accent); }
+details > p { color: var(--ink-2); font-size: .9375rem; }
+.rules { padding-left: 1.25rem; }
+.rules li { margin: 4px 0; }
+.notes dt { font-weight: 650; margin-top: 12px; }
+.notes dd { margin: 2px 0 0; color: var(--ink-2); font-size: .9375rem; }
+code { font: .875em ui-monospace, Menlo, monospace; }
+.empty { margin-top: 2rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Raport reklam</h1>
+  <!--PICKER-->
+</header>
+<!--RUNS-->
+</main>
+<script>
+const picker = document.getElementById("run");
+if (picker) {
+  picker.addEventListener("change", () => {
+    for (const run of document.querySelectorAll(".run")) run.hidden = run.dataset.run !== picker.value;
+  });
+}
+</script>
+</body>
+</html>

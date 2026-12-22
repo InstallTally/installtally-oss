@@ -1,0 +1,5790 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "InstallTally REST API",
+    "version": "0.1.0",
+    "description": "Completely free aggregate acquisition measurement. The REST API uses an API key; AI assistants connect through MCP with OAuth. Google Play and App Store reports import daily once report access is connected. Bodies: private 1 MiB, public 64 KiB. Imports: at most 10,000 rows, subject to body size. MCP is documented separately in mcp.json."
+  },
+  "servers": [
+    {
+      "url": "https://{serviceHost}",
+      "description": "Replace with the API host supplied with your workspace; this is not the marketing-site origin.",
+      "variables": {
+        "serviceHost": {
+          "default": "api.fpmeasure.example"
+        }
+      }
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Public service health",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Public service health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    },
+                    "service": {
+                      "const": "fpmeasure"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "service"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/operations": {
+      "get": {
+        "operationId": "operationsHealth",
+        "summary": "Public state of scheduled backups and background workers; no data or error details",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Public state of scheduled backups and background workers; no data or error details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "backups",
+                    "workers",
+                    "imports"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "attention"
+                      ]
+                    },
+                    "backups": {
+                      "type": "string",
+                      "enum": [
+                        "fresh",
+                        "stale",
+                        "not_configured"
+                      ]
+                    },
+                    "workers": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "google_play": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "waiting",
+                            "stopping",
+                            "stopped",
+                            "error",
+                            "stale",
+                            "missing",
+                            "unknown"
+                          ]
+                        },
+                        "app_store": {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "waiting",
+                            "stopping",
+                            "stopped",
+                            "error",
+                            "stale",
+                            "missing",
+                            "unknown"
+                          ]
+                        }
+                      }
+                    },
+                    "imports": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "google_play": {
+                          "type": "string",
+                          "enum": [
+                            "fresh",
+                            "stale",
+                            "pending",
+                            "unknown"
+                          ]
+                        },
+                        "app_store": {
+                          "type": "string",
+                          "enum": [
+                            "fresh",
+                            "stale",
+                            "pending",
+                            "unknown"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products": {
+      "get": {
+        "operationId": "listProducts",
+        "summary": "List active products in the authenticated workspace",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List active products in the authenticated workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Product"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createProduct",
+        "summary": "Create or reuse a product; aggregate mode is the default",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Create or reuse a product; aggregate mode is the default",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key can only read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}": {
+      "get": {
+        "operationId": "getProduct",
+        "summary": "Read an active product",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read an active product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "archiveProduct",
+        "summary": "Archive product and its links, retaining history",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archive product and its links, retaining history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key can only read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/apple-provider-token": {
+      "put": {
+        "operationId": "setAppleProviderToken",
+        "summary": "Add a missing public Apple provider token; cannot replace an existing token",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Add a missing public Apple provider token; cannot replace an existing token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key can only read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleProviderTokenInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/links": {
+      "get": {
+        "operationId": "listLinks",
+        "summary": "List campaign links including archived history",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List campaign links including archived history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Link"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLink",
+        "summary": "Create or reuse a shared campaign link",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Create or reuse a shared campaign link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Link"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key can only read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/links/{link_id}": {
+      "delete": {
+        "operationId": "archiveLink",
+        "summary": "Archive a campaign link, retaining history",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archive a campaign link, retaining history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key can only read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/integration": {
+      "get": {
+        "operationId": "getIntegration",
+        "summary": "Read capabilities and outstanding verification",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read capabilities and outstanding verification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/report": {
+      "get": {
+        "operationId": "getReport",
+        "summary": "Read source-labelled acquisition evidence",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive ISO date; specify both dates for reproducibility."
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive ISO date; specify both dates for reproducibility."
+          },
+          {
+            "name": "test_mode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "default": "false"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read source-labelled acquisition evidence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Aggregate mode leaves totals.clicks and totals.installs null. Read aggregate_outcomes and spend_rows. Do not add overlapping sources or currencies. Test-mode reports exclude provider imports."
+      }
+    },
+    "/v1/products/{product_id}/app-store-sources": {
+      "get": {
+        "operationId": "listAppStoreSources",
+        "summary": "List Apple sources and worker/discovery status; no provider I/O",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            },
+            "description": ""
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$"
+            },
+            "description": ""
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List Apple sources and worker/discovery status; no provider I/O",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppleSources"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Reads never initialize Apple tables or fetch from Apple. Unknown/repeated query parameters fail. Indexes are live; row pages require a pinned revision. Standard/detailed and daily/weekly/monthly sources overlap. Counts retain event types, nulls and provider privacy noise; they are not first opens, exact installations, revenue or ROAS. Worker/discovery health is separate from report retrieval and completeness. Provider keys and control actions belong only to the private owner application."
+      }
+    },
+    "/v1/products/{product_id}/app-store-sources/{source_id}": {
+      "get": {
+        "operationId": "getAppStoreSource",
+        "summary": "Read Apple source identity, privacy and scheduling without credentials",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read Apple source identity, privacy and scheduling without credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppleObservedSource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Reads never initialize Apple tables or fetch from Apple. Unknown/repeated query parameters fail. Indexes are live; row pages require a pinned revision. Standard/detailed and daily/weekly/monthly sources overlap. Counts retain event types, nulls and provider privacy noise; they are not first opens, exact installations, revenue or ROAS. Worker/discovery health is separate from report retrieval and completeness. Provider keys and control actions belong only to the private owner application."
+      }
+    },
+    "/v1/products/{product_id}/app-store-sources/{source_id}/periods": {
+      "get": {
+        "operationId": "listAppStorePeriods",
+        "summary": "List stored Apple periods and correction provenance, newest first",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            },
+            "description": ""
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": ""
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List stored Apple periods and correction provenance, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplePeriods"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Reads never initialize Apple tables or fetch from Apple. Unknown/repeated query parameters fail. Indexes are live; row pages require a pinned revision. Standard/detailed and daily/weekly/monthly sources overlap. Counts retain event types, nulls and provider privacy noise; they are not first opens, exact installations, revenue or ROAS. Worker/discovery health is separate from report retrieval and completeness. Provider keys and control actions belong only to the private owner application."
+      }
+    },
+    "/v1/products/{product_id}/app-store-sources/{source_id}/jobs": {
+      "get": {
+        "operationId": "listAppStoreSyncJobs",
+        "summary": "Read Apple attempts; empty instances do not establish report periods",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            },
+            "description": ""
+          },
+          {
+            "name": "before_processing_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Supply both cursor fields from next_before."
+          },
+          {
+            "name": "before_instance_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Requires before_processing_date."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read Apple attempts; empty instances do not establish report periods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppleJobs"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Reads never initialize Apple tables or fetch from Apple. Unknown/repeated query parameters fail. Indexes are live; row pages require a pinned revision. Standard/detailed and daily/weekly/monthly sources overlap. Counts retain event types, nulls and provider privacy noise; they are not first opens, exact installations, revenue or ROAS. Worker/discovery health is separate from report retrieval and completeness. Provider keys and control actions belong only to the private owner application."
+      }
+    },
+    "/v1/products/{product_id}/app-store-sources/{source_id}/periods/{period_start}": {
+      "get": {
+        "operationId": "getAppStorePeriod",
+        "summary": "Read one revision-pinned Apple download-event period",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period_start",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 500
+            },
+            "description": ""
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            },
+            "description": ""
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999999
+            },
+            "description": "Required after page one. Reload page one after a correction."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read one revision-pinned Apple download-event period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplePeriodPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No stored period; not proof of zero download events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Reads never initialize Apple tables or fetch from Apple. Unknown/repeated query parameters fail. Indexes are live; row pages require a pinned revision. Standard/detailed and daily/weekly/monthly sources overlap. Counts retain event types, nulls and provider privacy noise; they are not first opens, exact installations, revenue or ROAS. Worker/discovery health is separate from report retrieval and completeness. Provider keys and control actions belong only to the private owner application."
+      }
+    },
+    "/v1/products/{product_id}/store-sources": {
+      "get": {
+        "operationId": "listStoreSources",
+        "summary": "List provisioned store sources without credentials; no enrollment or schema writes",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List provisioned store sources without credentials; no enrollment or schema writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreSources"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/store-sources/{source_id}": {
+      "get": {
+        "operationId": "getStoreSource",
+        "summary": "Read a provisioned source and worker observation without private configuration",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a provisioned source and worker observation without private configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreObservedSource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setStoreSourceEnabled",
+        "summary": "Enable or disable local sync; retain reports and leave Google permissions unchanged",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Enable or disable local sync; retain reports and leave Google permissions unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreSource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key can only read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceEnabledInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/store-sources/{source_id}/reports": {
+      "get": {
+        "operationId": "listStoreReports",
+        "summary": "List separate monthly report snapshots and provenance",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List separate monthly report snapshots and provenance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreReports"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/store-sources/{source_id}/jobs": {
+      "get": {
+        "operationId": "listStoreSyncJobs",
+        "summary": "Read job state and prior success; scheduling is not data freshness",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read job state and prior success; scheduling is not data freshness",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreJobs"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/store-sources/{source_id}/sync": {
+      "post": {
+        "operationId": "requestStoreSync",
+        "summary": "Request bounded monthly jobs; requires a configured worker, no immediate network fetch",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Request bounded monthly jobs; requires a configured worker, no immediate network fetch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreSyncResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key can only read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreSyncInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/store-sources/{source_id}/reports/{month}/{breakdown}": {
+      "get": {
+        "operationId": "getStoreReport",
+        "summary": "Read one country or traffic_source monthly acquisition snapshot",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "breakdown",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 500
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999999
+            },
+            "description": "Required when offset is nonzero. A changed revision fails; reload page one."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read one country or traffic_source monthly acquisition snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreReportPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No snapshot stored for this month and breakdown; not proof of zero acquisitions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "month is YYYY-MM. Country and traffic_source views overlap. Acquisitions use store-listing visit dates, not install timestamps; missing values remain null. Row pages pin revision; source/report/job indexes are live. Unknown or repeated query parameters are rejected. No spend, revenue, CPI or ROAS is inferred."
+      }
+    },
+    "/v1/products/{product_id}/imports/spend": {
+      "post": {
+        "operationId": "importSpend",
+        "summary": "Upsert normalized aggregate spend",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Upsert normalized aggregate spend",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key can only read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpendImport"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/imports/outcomes": {
+      "post": {
+        "operationId": "importOutcomes",
+        "summary": "Upsert normalized aggregate outcomes",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Upsert normalized aggregate outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key can only read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeImport"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/r/{slug}": {
+      "get": {
+        "operationId": "redirect",
+        "summary": "Choose a registered destination or redirect to it",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Desktop destination chooser",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Registered destination",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Public per-peer, per-process rate limit. Retry after the supplied delay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Delay in seconds."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/installs": {
+      "post": {
+        "operationId": "recordReferralInstall",
+        "summary": "Optional referral event; rejected for aggregate products",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Optional referral event; rejected for aggregate products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Public per-peer, per-process rate limit. Retry after the supplied delay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Delay in seconds."
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallInput"
+              }
+            }
+          }
+        },
+        "description": "Requires a valid, unexpired referral token. This endpoint is not part of default aggregate onboarding."
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "workspaceBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API key created by a workspace owner in the customer panel, read-only or read and write. Keep it out of browser code and campaign links."
+      }
+    },
+    "schemas": {
+      "ProductInput": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "android_package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Android Package"
+          },
+          "ios_app_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ios App Id"
+          },
+          "apple_provider_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Apple Provider Token"
+          },
+          "web_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Web Url"
+          },
+          "timezone": {
+            "default": "UTC",
+            "title": "Timezone",
+            "type": "string"
+          },
+          "currency": {
+            "default": "USD",
+            "title": "Currency",
+            "type": "string"
+          },
+          "measurement_mode": {
+            "default": "aggregate",
+            "title": "Measurement Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "ProductInput",
+        "type": "object"
+      },
+      "LinkInput": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "ad": {
+            "title": "Ad",
+            "type": "string"
+          },
+          "test_mode": {
+            "default": false,
+            "title": "Test Mode",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "channel",
+          "country",
+          "ad"
+        ],
+        "title": "LinkInput",
+        "type": "object"
+      },
+      "InstallInput": {
+        "additionalProperties": false,
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "installation_id": {
+            "title": "Installation Id",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "referral_token": {
+            "title": "Referral Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "installation_id",
+          "platform",
+          "referral_token"
+        ],
+        "title": "InstallInput",
+        "type": "object"
+      },
+      "SourceEnabledInput": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "SourceEnabledInput",
+        "type": "object"
+      },
+      "StoreSyncInput": {
+        "additionalProperties": false,
+        "properties": {
+          "months": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Months",
+            "type": "array"
+          },
+          "breakdowns": {
+            "items": {
+              "enum": [
+                "country",
+                "traffic_source"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Breakdowns",
+            "type": "array"
+          },
+          "force": {
+            "default": false,
+            "title": "Force",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "months"
+        ],
+        "title": "StoreSyncInput",
+        "type": "object"
+      },
+      "AppleProviderTokenInput": {
+        "additionalProperties": false,
+        "properties": {
+          "apple_provider_token": {
+            "title": "Apple Provider Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "apple_provider_token"
+        ],
+        "title": "AppleProviderTokenInput",
+        "type": "object"
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "android_package": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Android Package"
+              },
+              "ios_app_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Ios App Id"
+              },
+              "apple_provider_token": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Apple Provider Token"
+              },
+              "web_url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Web Url"
+              },
+              "timezone": {
+                "default": "UTC",
+                "title": "Timezone",
+                "type": "string"
+              },
+              "currency": {
+                "default": "USD",
+                "title": "Currency",
+                "type": "string"
+              },
+              "measurement_mode": {
+                "default": "aggregate",
+                "title": "Measurement Mode",
+                "type": "string"
+              }
+            },
+            "required": [
+              "android_package",
+              "ios_app_id",
+              "apple_provider_token",
+              "web_url",
+              "timezone",
+              "currency",
+              "measurement_mode"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "workspace",
+          "slug",
+          "name",
+          "created_at",
+          "archived",
+          "config"
+        ]
+      },
+      "Link": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "ad": {
+            "type": "string"
+          },
+          "campaign_token": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "test_mode": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "archived": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "product_id",
+          "slug",
+          "name",
+          "channel",
+          "country",
+          "ad",
+          "campaign_token",
+          "created_at",
+          "url",
+          "test_mode",
+          "archived"
+        ]
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "generated_at": {
+            "type": "string"
+          },
+          "date_basis": {
+            "type": "string"
+          },
+          "measurement_mode": {
+            "type": "string"
+          },
+          "revenue_status": {
+            "type": "string"
+          },
+          "measurement_status": {
+            "type": "string"
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "test_mode": {
+            "type": "boolean"
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "clicks": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "installs": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "required": [
+              "clicks",
+              "installs"
+            ]
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                },
+                "ad": {
+                  "type": "string"
+                },
+                "campaign_token": {
+                  "type": "string"
+                },
+                "archived": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1
+                  ]
+                },
+                "clicks": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "installs": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "channel",
+                "country",
+                "ad",
+                "campaign_token",
+                "archived",
+                "clicks",
+                "installs"
+              ]
+            }
+          },
+          "link_results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "link_id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                },
+                "ad": {
+                  "type": "string"
+                },
+                "campaign_token": {
+                  "type": "string"
+                },
+                "archived": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1
+                  ]
+                },
+                "google_play": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "acquisitions",
+                    "visitors",
+                    "report_through"
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "reported",
+                        "not_in_report",
+                        "no_report"
+                      ]
+                    },
+                    "acquisitions": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "visitors": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "first_day": {
+                      "type": "string"
+                    },
+                    "last_day": {
+                      "type": "string"
+                    },
+                    "report_through": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "missing": {
+                      "type": "object",
+                      "properties": {
+                        "reason": {
+                          "enum": [
+                            "report_not_there_yet",
+                            "report_before_spend",
+                            "not_named",
+                            "no_report_days",
+                            "no_campaign_report",
+                            "outside_date_range"
+                          ]
+                        },
+                        "link_created": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "first_spend": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "report_days": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "reason",
+                        "link_created",
+                        "first_spend",
+                        "report_days"
+                      ],
+                      "description": "Only with status not_in_report: why the store report has no row for this link. report_not_there_yet: the report ends before the link was created or before the selected dates, or report_through is null because nothing was imported yet from the connected detailed report. report_before_spend: the report ends before first_spend, the first imported spend for this link and platform, so it may not cover the ads yet. not_named: the report has report_days selected days since the link was created but does not list it, because the store hides small campaigns or there were no installs. no_report_days: no report data fits the selected dates. no_campaign_report: only a standard App Store report is connected, and it never lists campaigns. outside_date_range: the selected dates end before the link was created. The install count stays unknown in every case."
+                    }
+                  }
+                },
+                "app_store": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "downloads",
+                    "report_through",
+                    "store_views"
+                  ],
+                  "properties": {
+                    "store_views": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "page_views": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "impressions": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "first_period": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "report_through": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "lower_bound": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "page_views",
+                        "impressions",
+                        "first_period",
+                        "report_through",
+                        "lower_bound"
+                      ],
+                      "description": "App Store page views and impressions that Apple ties to this link's campaign token. They are minimums, because Apple leaves small groups out, and they are never downloads or installs. Null means that Apple does not name the campaign in the selected dates, not that nobody saw the page."
+                    },
+                    "status": {
+                      "enum": [
+                        "reported",
+                        "not_in_report",
+                        "no_report"
+                      ]
+                    },
+                    "downloads": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "first_period": {
+                      "type": "string"
+                    },
+                    "last_period": {
+                      "type": "string"
+                    },
+                    "report_through": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "suppressed_rows": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "lower_bound": {
+                      "type": "boolean"
+                    },
+                    "missing": {
+                      "type": "object",
+                      "properties": {
+                        "reason": {
+                          "enum": [
+                            "report_not_there_yet",
+                            "report_before_spend",
+                            "not_named",
+                            "no_report_days",
+                            "no_campaign_report",
+                            "outside_date_range"
+                          ]
+                        },
+                        "link_created": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "first_spend": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "report_days": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "reason",
+                        "link_created",
+                        "first_spend",
+                        "report_days"
+                      ],
+                      "description": "Only with status not_in_report: why the store report has no row for this link. report_not_there_yet: the report ends before the link was created or before the selected dates, or report_through is null because nothing was imported yet from the connected detailed report. report_before_spend: the report ends before first_spend, the first imported spend for this link and platform, so it may not cover the ads yet. not_named: the report has report_days selected days since the link was created but does not list it, because the store hides small campaigns or there were no installs. no_report_days: no report data fits the selected dates. no_campaign_report: only a standard App Store report is connected, and it never lists campaigns. outside_date_range: the selected dates end before the link was created. The install count stays unknown in every case."
+                    },
+                    "granularities": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "MONTHLY",
+                          "WEEKLY",
+                          "DAILY"
+                        ]
+                      },
+                      "description": "Report periods the counts come from. Each day is counted once, from the longest reported period that fits the date range."
+                    }
+                  }
+                },
+                "economics": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "Null in test mode. A ratio is null unless spend, store installs and campaign revenue are matched to this link, share one currency and cover the same days.",
+                  "required": [
+                    "unassigned_spend",
+                    "android",
+                    "ios"
+                  ],
+                  "properties": {
+                    "unassigned_spend": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "currency": {
+                            "type": "string"
+                          },
+                          "spend": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "currency",
+                          "spend"
+                        ]
+                      }
+                    },
+                    "android": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "spend",
+                        "currency",
+                        "installs",
+                        "installs_source",
+                        "installs_lower_bound",
+                        "cpi",
+                        "cpi_spend",
+                        "cpi_through",
+                        "cpi_status",
+                        "revenue",
+                        "revenue_source",
+                        "roas",
+                        "roas_spend",
+                        "roas_through",
+                        "roas_status",
+                        "revenue_usd",
+                        "exchange_rate",
+                        "trial_starts",
+                        "paid_starts",
+                        "first_opens",
+                        "first_opens_through"
+                      ],
+                      "properties": {
+                        "spend": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "currency": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "installs": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Google Play acquisitions for this link; null when the store has not listed it (unknown, not zero)."
+                        },
+                        "installs_source": {
+                          "enum": [
+                            "store_report",
+                            "campaigns_file",
+                            "google_analytics",
+                            null
+                          ],
+                          "description": "store_report: the imported store report. campaigns_file: total downloads, with redownloads, from the campaigns file a person exported from App Store Connect. google_analytics: Android first opens from the optional Google Analytics connection, until Google Play lists the link. Null when installs are unknown."
+                        },
+                        "installs_lower_bound": {
+                          "type": "boolean"
+                        },
+                        "cpi": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "cpi_spend divided by installs."
+                        },
+                        "cpi_spend": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Spend up to cpi_through, the last day the store has reported."
+                        },
+                        "cpi_through": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cpi_status": {
+                          "enum": [
+                            "ok",
+                            "at_most",
+                            "early",
+                            "no_platform_spend",
+                            "mixed_currencies",
+                            "installs_unknown",
+                            "no_installs",
+                            "no_spend_in_reported_days"
+                          ]
+                        },
+                        "revenue": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Campaign revenue in the spend currency: from one imported aggregate source, or App Store proceeds (net of Apple's commission) converted with exchange_rate."
+                        },
+                        "revenue_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "App Store proceeds for the campaign in USD, as Apple reports them. A lower bound: Apple withholds small rows."
+                        },
+                        "exchange_rate": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Published USD rate used for the conversion (at most a week older than roas_through)."
+                        },
+                        "trial_starts": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "App Store free trial starts attributed to the campaign; null when Apple lists none."
+                        },
+                        "paid_starts": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "App Store paid subscription starts attributed to the campaign, including trials that converted."
+                        },
+                        "first_opens": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Android first opens that Google Analytics ties to this link, through first_opens_through. An early count: never add it to installs. Null without that connection, on iOS, or when Google lists none."
+                        },
+                        "first_opens_through": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "revenue_source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "roas": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "revenue divided by roas_spend."
+                        },
+                        "roas_spend": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Spend up to roas_through, the last day with imported campaign revenue."
+                        },
+                        "roas_through": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "roas_status": {
+                          "enum": [
+                            "ok",
+                            "at_least",
+                            "exchange_rate_unknown",
+                            "no_platform_spend",
+                            "mixed_currencies",
+                            "revenue_unknown",
+                            "overlapping_revenue_sources",
+                            "currency_mismatch",
+                            "no_spend_in_revenue_days"
+                          ]
+                        }
+                      }
+                    },
+                    "ios": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "spend",
+                        "currency",
+                        "installs",
+                        "installs_source",
+                        "installs_lower_bound",
+                        "cpi",
+                        "cpi_spend",
+                        "cpi_through",
+                        "cpi_status",
+                        "revenue",
+                        "revenue_source",
+                        "roas",
+                        "roas_spend",
+                        "roas_through",
+                        "roas_status",
+                        "revenue_usd",
+                        "exchange_rate",
+                        "trial_starts",
+                        "paid_starts",
+                        "first_opens",
+                        "first_opens_through"
+                      ],
+                      "properties": {
+                        "spend": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "currency": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "installs": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "App Store first-time downloads for this link; null when the store has not listed it (unknown, not zero)."
+                        },
+                        "installs_source": {
+                          "enum": [
+                            "store_report",
+                            "campaigns_file",
+                            "google_analytics",
+                            null
+                          ],
+                          "description": "store_report: the imported store report. campaigns_file: total downloads, with redownloads, from the campaigns file a person exported from App Store Connect. google_analytics: Android first opens from the optional Google Analytics connection, until Google Play lists the link. Null when installs are unknown."
+                        },
+                        "installs_lower_bound": {
+                          "type": "boolean"
+                        },
+                        "cpi": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "cpi_spend divided by installs."
+                        },
+                        "cpi_spend": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Spend up to cpi_through, the last day the store has reported."
+                        },
+                        "cpi_through": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cpi_status": {
+                          "enum": [
+                            "ok",
+                            "at_most",
+                            "early",
+                            "no_platform_spend",
+                            "mixed_currencies",
+                            "installs_unknown",
+                            "no_installs",
+                            "no_spend_in_reported_days"
+                          ]
+                        },
+                        "revenue": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Campaign revenue in the spend currency: from one imported aggregate source, or App Store proceeds (net of Apple's commission) converted with exchange_rate."
+                        },
+                        "revenue_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "App Store proceeds for the campaign in USD, as Apple reports them. A lower bound: Apple withholds small rows."
+                        },
+                        "exchange_rate": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Published USD rate used for the conversion (at most a week older than roas_through)."
+                        },
+                        "trial_starts": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "App Store free trial starts attributed to the campaign; null when Apple lists none."
+                        },
+                        "paid_starts": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "App Store paid subscription starts attributed to the campaign, including trials that converted."
+                        },
+                        "first_opens": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Android first opens that Google Analytics ties to this link, through first_opens_through. An early count: never add it to installs. Null without that connection, on iOS, or when Google lists none."
+                        },
+                        "first_opens_through": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "revenue_source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "roas": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "revenue divided by roas_spend."
+                        },
+                        "roas_spend": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Spend up to roas_through, the last day with imported campaign revenue."
+                        },
+                        "roas_through": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "roas_status": {
+                          "enum": [
+                            "ok",
+                            "at_least",
+                            "exchange_rate_unknown",
+                            "no_platform_spend",
+                            "mixed_currencies",
+                            "revenue_unknown",
+                            "overlapping_revenue_sources",
+                            "currency_mismatch",
+                            "no_spend_in_revenue_days"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "required": [
+                "link_id",
+                "name",
+                "channel",
+                "country",
+                "ad",
+                "campaign_token",
+                "archived",
+                "google_play",
+                "app_store",
+                "economics"
+              ]
+            }
+          },
+          "store_results": {
+            "type": "object",
+            "properties": {
+              "google_play": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "metric": {
+                    "const": "store_listing_acquisitions"
+                  },
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "first_day": {
+                    "type": "string"
+                  },
+                  "report_through": {
+                    "type": "string"
+                  },
+                  "incomplete_days": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totals": {
+                    "type": "object",
+                    "properties": {
+                      "acquisitions": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "visitors": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "acquisitions",
+                      "visitors"
+                    ]
+                  },
+                  "days": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "day": {
+                          "type": "string"
+                        },
+                        "acquisitions": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "visitors": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "incomplete": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "day",
+                        "acquisitions",
+                        "visitors",
+                        "incomplete"
+                      ]
+                    }
+                  },
+                  "top_sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "traffic_source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "utm_source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "utm_campaign": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "acquisitions": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "traffic_source",
+                        "utm_source",
+                        "utm_campaign",
+                        "acquisitions"
+                      ]
+                    }
+                  },
+                  "sales": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "All Google Play sales on the selected days, from new and older customers: prices without tax, before Google's fee, with refunds subtracted, converted to USD. Google does not say when a buyer installed the app, so never divide this by ad spend or call it a return. Null unless the owner turned on sales, and for days Google may still add to.",
+                    "properties": {
+                      "sales_usd": {
+                        "type": "number"
+                      },
+                      "orders": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "refunds": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "first_day": {
+                        "type": "string"
+                      },
+                      "report_through": {
+                        "type": "string"
+                      },
+                      "incomplete": {
+                        "type": "boolean",
+                        "description": "Some orders are left out of sales_usd: their currency has no published rate or their status is unknown."
+                      },
+                      "currencies_without_rate": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "unknown_orders": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              },
+              "app_store": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "metric": {
+                    "const": "app_store_downloads"
+                  },
+                  "source_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The connected App Store source. Its own rows can be lower than these totals; see `report` of each day."
+                  },
+                  "first_period": {
+                    "type": "string"
+                  },
+                  "report_through": {
+                    "type": "string"
+                  },
+                  "totals": {
+                    "type": "object",
+                    "properties": {
+                      "first_time_download": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "redownload": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "first_time_download",
+                      "redownload"
+                    ]
+                  },
+                  "excluded": {
+                    "type": "object",
+                    "properties": {
+                      "auto_update": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "manual_update": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "restore": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "auto_update",
+                      "manual_update",
+                      "restore"
+                    ]
+                  },
+                  "hidden_rows": {
+                    "type": "object",
+                    "properties": {
+                      "first_time_download": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "redownload": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "first_time_download",
+                      "redownload"
+                    ]
+                  },
+                  "days": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "day": {
+                          "type": "string"
+                        },
+                        "report": {
+                          "enum": [
+                            "standard",
+                            "detailed"
+                          ],
+                          "description": "Apple's report behind this day. Standard covers the whole app; detailed leaves small groups out."
+                        },
+                        "first_time_download": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "redownload": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "lower_bound": {
+                          "type": "boolean",
+                          "description": "True when the counts are a minimum: only a detailed report covers the day, or Apple hid a count."
+                        },
+                        "complete": {
+                          "type": "boolean",
+                          "description": "False while Apple can still add downloads to the day: it completes a day two days later."
+                        }
+                      },
+                      "required": [
+                        "day",
+                        "report",
+                        "first_time_download",
+                        "redownload",
+                        "lower_bound",
+                        "complete"
+                      ]
+                    }
+                  },
+                  "top_sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "source_type": {
+                          "type": "string"
+                        },
+                        "downloads": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "source_type",
+                        "downloads"
+                      ]
+                    }
+                  },
+                  "lower_bound": {
+                    "type": "boolean"
+                  },
+                  "revenue": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "All App Store proceeds on the selected days, from new and older customers: after Apple's commission and taxes, estimated by Apple in USD. Null without Apple's Standard purchases report.",
+                    "properties": {
+                      "proceeds_usd": {
+                        "type": "number"
+                      },
+                      "purchases": {
+                        "type": "integer"
+                      },
+                      "first_day": {
+                        "type": "string"
+                      },
+                      "report_through": {
+                        "type": "string"
+                      },
+                      "incomplete": {
+                        "type": "boolean",
+                        "description": "One of Apple's reports for these days could not be read, so the total is a minimum."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "google_play",
+              "app_store"
+            ]
+          },
+          "overall_economics": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Cost per install and return on ad spend for everything the store reports, without campaign links. People who came without an ad are included, so for the ads alone the cost per install is at least this high and the return at most this high. Never a campaign result. Null in test mode.",
+            "properties": {
+              "unassigned_spend": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "spend": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "currency",
+                    "spend"
+                  ]
+                }
+              },
+              "android": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "no_platform_spend",
+                      "mixed_currencies",
+                      "overlapping_spend_sources",
+                      "not_reported_yet",
+                      "hidden_counts",
+                      "no_installs"
+                    ]
+                  },
+                  "spend": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "All spend recorded for this platform on the selected days."
+                  },
+                  "currency": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "spend_sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "ad_days": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Selected days with spend that the store has completely reported. Installs, revenue and averages use only these days."
+                  },
+                  "first_day": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "First of the ad_days."
+                  },
+                  "last_day": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Last of the ad_days."
+                  },
+                  "matched_spend": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Spend on the ad_days."
+                  },
+                  "installs": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Google Play acquisitions on the ad_days, with or without an ad. Null when the store hides the counts."
+                  },
+                  "installs_lower_bound": {
+                    "type": "boolean"
+                  },
+                  "cost_per_install": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "matched_spend divided by installs."
+                  },
+                  "installs_per_day": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Average of the ad_days."
+                  },
+                  "installs_per_day_before": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Average of up to 14 days before first_day without recorded spend, for comparison. Null with fewer than 7 such days, with gaps in the report, or when either period has only minimum counts. Not every ad is recorded, so do not credit the difference to the ads."
+                  },
+                  "days_before": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Days in installs_per_day_before."
+                  },
+                  "revenue_status": {
+                    "enum": [
+                      "ok",
+                      "no_revenue_report",
+                      "starts_later",
+                      "not_reported_yet",
+                      "incomplete_report",
+                      "exchange_rate_unknown"
+                    ]
+                  },
+                  "revenue_from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "First day Apple's purchases report covers."
+                  },
+                  "revenue_usd": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "App Store proceeds through revenue_through from people who downloaded the app on the ad_days. Apple names the download day for 30 days."
+                  },
+                  "revenue": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "revenue_usd in the spend currency."
+                  },
+                  "exchange_rate": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "revenue_through": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "roas": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "revenue divided by matched_spend, as if every install came from an ad. It covers payments within 30 days of the download and grows while these people keep paying."
+                  }
+                },
+                "required": [
+                  "status",
+                  "spend",
+                  "currency",
+                  "spend_sources",
+                  "ad_days",
+                  "first_day",
+                  "last_day",
+                  "matched_spend",
+                  "installs",
+                  "installs_lower_bound",
+                  "cost_per_install",
+                  "installs_per_day",
+                  "installs_per_day_before",
+                  "days_before",
+                  "revenue_status",
+                  "revenue_from",
+                  "revenue_usd",
+                  "revenue",
+                  "exchange_rate",
+                  "revenue_through",
+                  "roas"
+                ]
+              },
+              "ios": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "no_platform_spend",
+                      "mixed_currencies",
+                      "overlapping_spend_sources",
+                      "not_reported_yet",
+                      "hidden_counts",
+                      "no_installs"
+                    ]
+                  },
+                  "spend": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "All spend recorded for this platform on the selected days."
+                  },
+                  "currency": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "spend_sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "ad_days": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Selected days with spend that the store has completely reported. Installs, revenue and averages use only these days."
+                  },
+                  "first_day": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "First of the ad_days."
+                  },
+                  "last_day": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Last of the ad_days."
+                  },
+                  "matched_spend": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Spend on the ad_days."
+                  },
+                  "installs": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "App Store first-time downloads on the ad_days, with or without an ad. Null when the store hides the counts."
+                  },
+                  "installs_lower_bound": {
+                    "type": "boolean"
+                  },
+                  "cost_per_install": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "matched_spend divided by installs."
+                  },
+                  "installs_per_day": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Average of the ad_days."
+                  },
+                  "installs_per_day_before": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Average of up to 14 days before first_day without recorded spend, for comparison. Null with fewer than 7 such days, with gaps in the report, or when either period has only minimum counts. Not every ad is recorded, so do not credit the difference to the ads."
+                  },
+                  "days_before": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Days in installs_per_day_before."
+                  },
+                  "revenue_status": {
+                    "enum": [
+                      "ok",
+                      "no_revenue_report",
+                      "starts_later",
+                      "not_reported_yet",
+                      "incomplete_report",
+                      "exchange_rate_unknown"
+                    ]
+                  },
+                  "revenue_from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "First day Apple's purchases report covers."
+                  },
+                  "revenue_usd": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "App Store proceeds through revenue_through from people who downloaded the app on the ad_days. Apple names the download day for 30 days."
+                  },
+                  "revenue": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "revenue_usd in the spend currency."
+                  },
+                  "exchange_rate": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "revenue_through": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "roas": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "revenue divided by matched_spend, as if every install came from an ad. It covers payments within 30 days of the download and grows while these people keep paying."
+                  }
+                },
+                "required": [
+                  "status",
+                  "spend",
+                  "currency",
+                  "spend_sources",
+                  "ad_days",
+                  "first_day",
+                  "last_day",
+                  "matched_spend",
+                  "installs",
+                  "installs_lower_bound",
+                  "cost_per_install",
+                  "installs_per_day",
+                  "installs_per_day_before",
+                  "days_before",
+                  "revenue_status",
+                  "revenue_from",
+                  "revenue_usd",
+                  "revenue",
+                  "exchange_rate",
+                  "revenue_through",
+                  "roas"
+                ]
+              }
+            }
+          },
+          "costs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "currency": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "data_through": {
+                  "type": "string"
+                },
+                "last_import": {
+                  "type": "string"
+                },
+                "spend": {
+                  "type": "number"
+                },
+                "platform_clicks": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "currency",
+                "source",
+                "data_through",
+                "last_import",
+                "spend",
+                "platform_clicks"
+              ]
+            }
+          },
+          "spend_rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "channel": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "campaign": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "country": {
+                  "type": "string",
+                  "default": ""
+                },
+                "ad": {
+                  "type": "string",
+                  "default": ""
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "spend": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "clicks": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "platform": {
+                  "enum": [
+                    "",
+                    "android",
+                    "ios"
+                  ],
+                  "default": "",
+                  "description": "Which store the spend targeted. Cost per install and return on ad spend are computed only for spend that names a platform."
+                },
+                "source": {
+                  "type": "string"
+                },
+                "imported_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "day",
+                "channel",
+                "campaign",
+                "country",
+                "ad",
+                "currency",
+                "spend",
+                "clicks",
+                "platform",
+                "source",
+                "imported_at"
+              ]
+            }
+          },
+          "aggregate_outcomes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "channel": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "campaign": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "country": {
+                  "type": "string",
+                  "default": ""
+                },
+                "platform": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "installs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "revenue": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "default": null
+                },
+                "currency": {
+                  "type": "string",
+                  "default": "",
+                  "description": "Required uppercase three-letter code when revenue is supplied."
+                },
+                "source": {
+                  "type": "string"
+                },
+                "imported_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "day",
+                "channel",
+                "campaign",
+                "country",
+                "platform",
+                "installs",
+                "revenue",
+                "currency",
+                "source",
+                "imported_at"
+              ]
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "product_id",
+          "product_name",
+          "generated_at",
+          "date_basis",
+          "measurement_mode",
+          "revenue_status",
+          "measurement_status",
+          "since",
+          "until",
+          "test_mode",
+          "totals",
+          "links",
+          "link_results",
+          "store_results",
+          "overall_economics",
+          "costs",
+          "spend_rows",
+          "aggregate_outcomes",
+          "limitations"
+        ]
+      },
+      "SpendImport": {
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "default": "manual"
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "required": [
+                "day",
+                "channel",
+                "campaign",
+                "currency",
+                "spend",
+                "clicks"
+              ],
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "channel": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "campaign": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "country": {
+                  "type": "string",
+                  "default": ""
+                },
+                "ad": {
+                  "type": "string",
+                  "default": ""
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "spend": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "clicks": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "platform": {
+                  "enum": [
+                    "",
+                    "android",
+                    "ios"
+                  ],
+                  "default": "",
+                  "description": "Which store the spend targeted. Cost per install and return on ad spend are computed only for spend that names a platform."
+                }
+              }
+            }
+          }
+        }
+      },
+      "OutcomeImport": {
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "default": "manual"
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "type": "object",
+              "required": [
+                "day",
+                "channel",
+                "campaign",
+                "platform",
+                "installs"
+              ],
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "channel": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "campaign": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "country": {
+                  "type": "string",
+                  "default": ""
+                },
+                "platform": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "installs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "revenue": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "default": null
+                },
+                "currency": {
+                  "type": "string",
+                  "default": "",
+                  "description": "Required uppercase three-letter code when revenue is supplied."
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "revenue"
+                    ],
+                    "properties": {
+                      "revenue": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "currency"
+                    ],
+                    "properties": {
+                      "currency": {
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "ImportResult": {
+        "type": "object",
+        "required": [
+          "imported",
+          "source"
+        ],
+        "properties": {
+          "imported": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "StoreSource": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "package_name": {
+            "type": "string"
+          },
+          "provider": {
+            "const": "google_play"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "binding_revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "source_id",
+          "package_name",
+          "provider",
+          "enabled",
+          "binding_revision"
+        ]
+      },
+      "StoreObservedSource": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "package_name": {
+            "type": "string"
+          },
+          "provider": {
+            "const": "google_play"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "binding_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "worker": {
+            "$ref": "#/components/schemas/StoreWorker"
+          }
+        },
+        "required": [
+          "source_id",
+          "package_name",
+          "provider",
+          "enabled",
+          "binding_revision",
+          "worker"
+        ]
+      },
+      "StoreWorker": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "not_configured",
+              "running",
+              "waiting",
+              "stopping",
+              "stopped",
+              "error",
+              "stale"
+            ]
+          },
+          "last_heartbeat_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "next_run_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "error_code": {
+            "enum": [
+              null,
+              "configuration",
+              "storage",
+              "internal"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "last_heartbeat_at",
+          "next_run_at",
+          "error_code"
+        ]
+      },
+      "StoreSourceListing": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "package_name": {
+            "type": "string"
+          },
+          "provider": {
+            "const": "google_play"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "binding_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "worker": {
+            "$ref": "#/components/schemas/StoreWorker"
+          },
+          "metric": {
+            "const": "store_listing_acquisitions"
+          },
+          "date_basis": {
+            "const": "store_listing_visit_date"
+          },
+          "sync_mode": {
+            "const": "queued"
+          }
+        },
+        "required": [
+          "source_id",
+          "package_name",
+          "provider",
+          "enabled",
+          "binding_revision",
+          "worker",
+          "metric",
+          "date_basis",
+          "sync_mode"
+        ]
+      },
+      "ReportSnapshot": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "breakdown": {
+            "type": "string"
+          },
+          "generation": {
+            "type": "string"
+          },
+          "content_sha256": {
+            "type": "string"
+          },
+          "object_updated_at": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "retrieved_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "imported_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "row_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "metric": {
+            "const": "store_listing_acquisitions"
+          },
+          "date_basis": {
+            "const": "store_listing_visit_date"
+          },
+          "reported_days": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coverage": {
+            "enum": [
+              "reported_rows",
+              "empty"
+            ]
+          },
+          "completeness": {
+            "const": "not_asserted"
+          }
+        },
+        "required": [
+          "source_id",
+          "month",
+          "breakdown",
+          "generation",
+          "content_sha256",
+          "object_updated_at",
+          "revision",
+          "retrieved_at",
+          "imported_at",
+          "row_count",
+          "metric",
+          "date_basis",
+          "reported_days",
+          "coverage",
+          "completeness"
+        ]
+      },
+      "StoreReportRow": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "traffic_source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "search_term": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "utm_source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "utm_campaign": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conversion_rate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "acquisitions": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "visitors": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "day",
+          "country",
+          "traffic_source",
+          "search_term",
+          "utm_source",
+          "utm_campaign",
+          "conversion_rate",
+          "acquisitions",
+          "visitors"
+        ]
+      },
+      "StoreJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "breakdown": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "queued",
+              "retry",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "lease_expired"
+            ]
+          },
+          "cycle": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "due_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lease_until": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "last_started_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "last_finished_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "last_success_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "result_revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "product_id",
+          "source_id",
+          "month",
+          "breakdown",
+          "state",
+          "cycle",
+          "attempts",
+          "max_attempts",
+          "due_at",
+          "created_at",
+          "updated_at",
+          "lease_until",
+          "last_started_at",
+          "last_finished_at",
+          "last_success_at",
+          "result_revision",
+          "error_code"
+        ]
+      },
+      "StoreSources": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreSourceListing"
+            }
+          },
+          "next_offset": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sources",
+          "next_offset"
+        ]
+      },
+      "StoreReports": {
+        "type": "object",
+        "properties": {
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSnapshot"
+            }
+          },
+          "next_offset": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "reports",
+          "next_offset"
+        ]
+      },
+      "StoreJobs": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreJob"
+            }
+          },
+          "next_offset": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "jobs",
+          "next_offset"
+        ]
+      },
+      "StoreReportPage": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/StoreSource"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ReportSnapshot"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreReportRow"
+            }
+          },
+          "next_offset": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "source",
+          "snapshot",
+          "rows",
+          "next_offset"
+        ]
+      },
+      "StoreSyncResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "queued",
+              "unchanged"
+            ]
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreJob"
+            }
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "jobs",
+          "message"
+        ]
+      },
+      "AppleSource": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "app_id": {
+            "type": "string"
+          },
+          "provider": {
+            "const": "app_store"
+          },
+          "variant": {
+            "enum": [
+              "standard",
+              "detailed"
+            ]
+          },
+          "granularity": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY"
+            ]
+          },
+          "privacy": {
+            "enum": [
+              "standard_aggregate",
+              "thresholded_and_noised"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "binding_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "source_id",
+          "app_id",
+          "provider",
+          "variant",
+          "granularity",
+          "privacy",
+          "enabled",
+          "binding_revision",
+          "created_at"
+        ]
+      },
+      "AppleDiscovery": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "not_configured",
+              "pending",
+              "disconnected",
+              "paused",
+              "discovering",
+              "ready",
+              "error",
+              "interrupted"
+            ]
+          },
+          "last_started_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "last_finished_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "last_success_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "next_discovery_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "instance_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "last_started_at",
+          "last_finished_at",
+          "last_success_at",
+          "next_discovery_at",
+          "instance_count",
+          "error_code"
+        ]
+      },
+      "ApplePeriod": {
+        "type": "object",
+        "properties": {
+          "period_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "processing_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "instance_id": {
+            "type": "string"
+          },
+          "content_sha256": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "retrieved_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "imported_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "row_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "metric": {
+            "const": "app_store_download_events"
+          },
+          "date_basis": {
+            "const": "event_period_start"
+          },
+          "completeness": {
+            "const": "not_asserted"
+          },
+          "coverage": {
+            "const": "reported_rows"
+          }
+        },
+        "required": [
+          "period_start",
+          "period_end",
+          "processing_date",
+          "instance_id",
+          "content_sha256",
+          "revision",
+          "retrieved_at",
+          "imported_at",
+          "row_count",
+          "metric",
+          "date_basis",
+          "completeness",
+          "coverage"
+        ]
+      },
+      "AppleReportRow": {
+        "type": "object",
+        "properties": {
+          "period_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "download_type": {
+            "enum": [
+              "first_time_download",
+              "redownload",
+              "manual_update",
+              "auto_update",
+              "restore"
+            ]
+          },
+          "app_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "platform_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pre_order": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "territory": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_info": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "campaign": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page_title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Detailed counts may be negative because of provider privacy noise. Null/absent data is never zero."
+          }
+        },
+        "required": [
+          "period_start",
+          "period_end",
+          "download_type",
+          "app_version",
+          "device",
+          "platform_version",
+          "source_type",
+          "page_type",
+          "pre_order",
+          "territory",
+          "source_info",
+          "campaign",
+          "page_title",
+          "count"
+        ]
+      },
+      "AppleJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "instance_id": {
+            "type": "string"
+          },
+          "processing_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "enum": [
+              "queued",
+              "retry",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "lease_expired"
+            ]
+          },
+          "cycle": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "due_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lease_until": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "last_started_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "last_finished_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "last_success_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "imported",
+                      "unchanged"
+                    ]
+                  },
+                  "reported_period_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "replaced_period_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "older_period_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "status",
+                  "reported_period_count",
+                  "replaced_period_count",
+                  "older_period_count"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "product_id",
+          "source_id",
+          "instance_id",
+          "processing_date",
+          "state",
+          "cycle",
+          "attempts",
+          "max_attempts",
+          "due_at",
+          "created_at",
+          "updated_at",
+          "lease_until",
+          "last_started_at",
+          "last_finished_at",
+          "last_success_at",
+          "error_code",
+          "result"
+        ]
+      },
+      "AppleObservedSource": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "app_id": {
+            "type": "string"
+          },
+          "provider": {
+            "const": "app_store"
+          },
+          "variant": {
+            "enum": [
+              "standard",
+              "detailed"
+            ]
+          },
+          "granularity": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY"
+            ]
+          },
+          "privacy": {
+            "enum": [
+              "standard_aggregate",
+              "thresholded_and_noised"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "binding_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "metric": {
+            "const": "app_store_download_events"
+          },
+          "date_basis": {
+            "const": "event_period_start"
+          },
+          "worker": {
+            "$ref": "#/components/schemas/StoreWorker"
+          },
+          "discovery": {
+            "$ref": "#/components/schemas/AppleDiscovery"
+          }
+        },
+        "required": [
+          "source_id",
+          "app_id",
+          "provider",
+          "variant",
+          "granularity",
+          "privacy",
+          "enabled",
+          "binding_revision",
+          "created_at",
+          "metric",
+          "date_basis",
+          "worker",
+          "discovery"
+        ]
+      },
+      "AppleSources": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppleObservedSource"
+            }
+          },
+          "next_after": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "sources",
+          "next_after"
+        ]
+      },
+      "ApplePeriods": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/AppleSource"
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplePeriod"
+            }
+          },
+          "next_before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "periods",
+          "next_before"
+        ]
+      },
+      "ApplePeriodPage": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/AppleSource"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ApplePeriod"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppleReportRow"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next_offset": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "source",
+          "snapshot",
+          "rows",
+          "offset",
+          "next_offset"
+        ]
+      },
+      "AppleJobs": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppleJob"
+            }
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "processing_date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "instance_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "processing_date",
+                  "instance_id"
+                ]
+              }
+            ]
+          },
+          "queue_state": {
+            "enum": [
+              "ready",
+              "not_configured"
+            ]
+          }
+        },
+        "required": [
+          "jobs",
+          "next_before",
+          "queue_state"
+        ]
+      }
+    }
+  }
+}

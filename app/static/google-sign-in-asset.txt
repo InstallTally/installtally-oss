@@ -1,0 +1,11 @@
+The Google sign-in button image is an unmodified Google-provided branding asset.
+Source: https://developers.google.com/static/identity/images/signin-assets.zip
+Guidelines: https://developers.google.com/identity/branding-guidelines
+Entry: Android + Web/PNG @2x/Light/Theme=Light, Show text=Yes, Shape=Pill, Platform=Android+Web@2x.png
+Original dimensions: 360x80. Display dimensions: 180x40.
+SHA256: 86c7955ee72f3635dc4e1415ac6e10035ca0bb1319245c8e1b441ce1cb5f6981
+Downloaded 2026-11-03. Used only to initiate Google sign-in through the existing server-side OIDC flow.
+
+google-g.png is the Google logo for the "Continue with Google" button, cut from the same package without other changes.
+Entry: iOS/PNG @3x/Light/Theme=Light, Show text=No, Shape=Pill, Platform=iOS@3x.png (132x132), area 33,33 to 99,99.
+Original dimensions: 66x66. Display dimensions: 22x22. Downloaded 2026-12-16.

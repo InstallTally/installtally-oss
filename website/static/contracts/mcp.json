@@ -1,0 +1,1457 @@
+{
+  "name": "InstallTally",
+  "transport": "streamable-http",
+  "path": "/mcp",
+  "authentication": {
+    "types": [
+      "workspace-bearer",
+      "oauth2"
+    ],
+    "oauth_requires_configuration": true,
+    "oauth_discovery_path": "/.well-known/oauth-authorization-server"
+  },
+  "tools": [
+    {
+      "name": "begin_provider_setup",
+      "title": "Begin store report setup",
+      "description": "Create or resume an owner-only report setup intent for app_store or google_play. Requires OAuth write access. No provider access is provisioned and no upload token or key is returned.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "provider"
+        ],
+        "title": "begin_provider_setupArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_provider_setup",
+      "title": "Read store report setup",
+      "description": "Read an OAuth owner's current setup state. Stored credentials do not establish provider access or an imported report.",
+      "inputSchema": {
+        "properties": {
+          "setup_id": {
+            "title": "Setup Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setup_id"
+        ],
+        "title": "get_provider_setupArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "select_provider_setup_method",
+      "title": "Choose a store setup method",
+      "description": "Choose existing or guided access using the current revision. Read setup_methods first; unavailable assisted setup is rejected. Selection grants no provider/browser permission. Switching invalidates pending uploads but preserves saved readers and imports. Requires OAuth owner write access.",
+      "inputSchema": {
+        "properties": {
+          "setup_id": {
+            "title": "Setup Id",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "expected_revision": {
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "setup_id",
+          "method",
+          "expected_revision"
+        ],
+        "title": "select_provider_setup_methodArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_provider_setup_guide",
+      "title": "Read the store setup guide",
+      "description": "Return maintained provider steps, official links, recovery instructions and durable owner acknowledgments. Does not open a browser, expose secrets or verify report access. Requires OAuth owner read access.",
+      "inputSchema": {
+        "properties": {
+          "setup_id": {
+            "title": "Setup Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setup_id"
+        ],
+        "title": "get_provider_setup_guideArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "confirm_provider_setup_step",
+      "title": "Confirm a guided setup step",
+      "description": "Record the owner's explicit confirmation of a navigation/configuration step. Never infer confirmation from instructions being shown. Private transfer and report verification steps cannot be self-confirmed. Requires selected guided method, current revision and OAuth owner write access.",
+      "inputSchema": {
+        "properties": {
+          "setup_id": {
+            "title": "Setup Id",
+            "type": "string"
+          },
+          "step_id": {
+            "title": "Step Id",
+            "type": "string"
+          },
+          "expected_revision": {
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "setup_id",
+          "step_id",
+          "expected_revision"
+        ],
+        "title": "confirm_provider_setup_stepArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "prepare_provider_handoff",
+      "title": "Authorize a private local credential transfer",
+      "description": "Authorize one credential upload from the official local MCP companion. Pass only its ephemeral public recipient and ID. Returns an encrypted envelope the companion alone can open. No browser, provider key or plaintext upload capability belongs in MCP. Requires current OAuth owner write access and explicit provider access acknowledgement; expires after five minutes.",
+      "inputSchema": {
+        "properties": {
+          "setup_id": {
+            "title": "Setup Id",
+            "type": "string"
+          },
+          "recipient_id": {
+            "title": "Recipient Id",
+            "type": "string"
+          },
+          "recipient_public_key": {
+            "title": "Recipient Public Key",
+            "type": "string"
+          },
+          "acknowledge_provider_access": {
+            "title": "Acknowledge Provider Access",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "setup_id",
+          "recipient_id",
+          "recipient_public_key",
+          "acknowledge_provider_access"
+        ],
+        "title": "prepare_provider_handoffArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "advance_provider_setup",
+      "title": "Resume private store report setup",
+      "description": "Discover Apple requests and Detailed/DAILY report IDs and bind the staged reader, or bind a Google reader to its verified nonsecret report bucket. Reuses existing sources without rotating keys or resuming paused sources. No browser or credentials in arguments. Pending reports remain pending; source_connected is not proof of imports. Requires OAuth owner write access.",
+      "inputSchema": {
+        "properties": {
+          "setup_id": {
+            "title": "Setup Id",
+            "type": "string"
+          },
+          "bucket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Bucket"
+          }
+        },
+        "required": [
+          "setup_id"
+        ],
+        "title": "advance_provider_setupArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "cancel_provider_setup",
+      "title": "Cancel store report setup",
+      "description": "Cancel a setup intent and delete its staged credentials. Retains the app, links and existing report connections. Requires the current revision and OAuth owner write access.",
+      "inputSchema": {
+        "properties": {
+          "setup_id": {
+            "title": "Setup Id",
+            "type": "string"
+          },
+          "expected_revision": {
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "setup_id",
+          "expected_revision"
+        ],
+        "title": "cancel_provider_setupArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_provider_setup_background",
+      "title": "Configure server-owned report setup continuation",
+      "description": "Authorize or pause server-owned report discovery/binding after the AI session closes. Enabling requires explicit owner consent and the current setup revision; optional Google bucket must be verified. Uses encrypted server-held readers, never an MCP token. Current owner authority and reader revision are rechecked before binding. Does not create provider keys, rotate existing sources or prove imported data. Pausing only stops pending setup, not an already connected source's imports. Requires enabled server support and OAuth owner write access.",
+      "inputSchema": {
+        "properties": {
+          "setup_id": {
+            "title": "Setup Id",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "acknowledge_background_setup": {
+            "default": false,
+            "title": "Acknowledge Background Setup",
+            "type": "boolean"
+          },
+          "bucket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Bucket"
+          }
+        },
+        "required": [
+          "setup_id",
+          "enabled",
+          "expected_revision"
+        ],
+        "title": "set_provider_setup_backgroundArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_workspaces",
+      "title": "List workspaces",
+      "description": "List the workspaces this connection can use and whether it can change data in each. Pass an ID to create_product when there are several. Other tools find the workspace from the app. Null values mean that the key of a local bridge decides: there is one workspace and no ID to pass.",
+      "inputSchema": {
+        "properties": {},
+        "title": "list_workspacesArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "list_workspacesOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_products",
+      "title": "List apps",
+      "description": "Discover products in every workspace this connection can use. Each one names its workspace. No workspace argument is needed.",
+      "inputSchema": {
+        "properties": {},
+        "title": "list_productsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "list_productsOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_product",
+      "title": "Register an app",
+      "description": "Register any product from its store IDs or approved HTTPS website. Safe to retry identical settings. When list_workspaces returns several workspaces, ask the owner which one the app belongs to and pass its workspace_id.",
+      "inputSchema": {
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "android_package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Android Package"
+          },
+          "ios_app_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ios App Id"
+          },
+          "apple_provider_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Apple Provider Token"
+          },
+          "web_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Web Url"
+          },
+          "timezone": {
+            "default": "UTC",
+            "title": "Timezone",
+            "type": "string"
+          },
+          "currency": {
+            "default": "USD",
+            "title": "Currency",
+            "type": "string"
+          },
+          "measurement_mode": {
+            "default": "aggregate",
+            "title": "Measurement Mode",
+            "type": "string"
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Workspace Id"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "create_productArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_product",
+      "title": "Read app settings",
+      "description": "Read a product's registered destinations and reporting configuration.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id"
+        ],
+        "title": "get_productArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_apple_provider_token",
+      "title": "Complete iOS campaign setup",
+      "description": "Add a missing public Apple pt tag later. Retains the app and links; cannot replace an existing token. Never guess it or pass an API key.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "apple_provider_token": {
+            "title": "Apple Provider Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "apple_provider_token"
+        ],
+        "title": "set_apple_provider_tokenArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "archive_product",
+      "title": "Archive an app",
+      "description": "Archive an owned product and stop its links. Retains historic records.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id"
+        ],
+        "title": "archive_productArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_integration",
+      "title": "Read app integration guidance",
+      "description": "Read integration capabilities, test evidence and outstanding release steps.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id"
+        ],
+        "title": "get_integrationArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_link",
+      "title": "Create a campaign link",
+      "description": "Create a product campaign/ad link. Use test_mode for QA, then a separate live link.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "ad": {
+            "title": "Ad",
+            "type": "string"
+          },
+          "test_mode": {
+            "default": false,
+            "title": "Test Mode",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "product_id",
+          "name",
+          "channel",
+          "country",
+          "ad"
+        ],
+        "title": "create_linkArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_links",
+      "title": "List campaign links",
+      "description": "List campaign links and their Apple campaign tokens for one product.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id"
+        ],
+        "title": "list_linksArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "list_linksOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "archive_link",
+      "title": "Archive a campaign link",
+      "description": "Stop an owned link without deleting history.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "link_id": {
+            "title": "Link Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "link_id"
+        ],
+        "title": "archive_linkArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "import_spend",
+      "title": "Import aggregate ad spend",
+      "description": "Upsert aggregate cost rows: day, channel, campaign, ad, country, currency, spend, clicks, optional platform (android or ios). Same source/key replaces a row. To get cost per install and return on ad spend for a link in get_report, set campaign to that link's campaign_token or name and set platform.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "source": {
+            "default": "manual",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "rows"
+        ],
+        "title": "import_spendArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "import_outcomes",
+      "title": "Import aggregate acquisition outcomes",
+      "description": "Upsert provider aggregates: day, channel, campaign, country, platform, installs; optional revenue and currency. Apple and RevenueCat stay separate sources. Revenue counts toward a link's return on ad spend when campaign is the link's campaign_token or name and platform is android or ios; use one revenue source per link and platform.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "rows",
+          "source"
+        ],
+        "title": "import_outcomesArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_report",
+      "title": "Read app acquisition report",
+      "description": "Read product evidence in inclusive UTC date range, separated by source/currency. Does not equate clicks with installs.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Since"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Until"
+          },
+          "test_mode": {
+            "default": false,
+            "title": "Test Mode",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "product_id"
+        ],
+        "title": "get_reportArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_flutter_sdk",
+      "title": "Download optional referral-mode Flutter SDK",
+      "description": "Get complete Flutter/Android plugin source and product-specific initialization. Install into the app repository, test its consent gate and verify through Play before migration.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id"
+        ],
+        "title": "get_flutter_sdkArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_data_sources",
+      "title": "List configured data sources",
+      "description": "Discover configured product-scoped data sources. Returns no credentials or local paths.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id"
+        ],
+        "title": "list_data_sourcesArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Result",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "list_data_sourcesOutput",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sync_data_source",
+      "title": "Refresh a configured data source",
+      "description": "Refresh stored reports from a configured source in an inclusive ISO date range. Returns actual source coverage, not a claim of real-time data.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "since": {
+            "title": "Since",
+            "type": "string"
+          },
+          "until": {
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id",
+          "since",
+          "until"
+        ],
+        "title": "sync_data_sourceArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_store_sources",
+      "title": "List Google Play report sources",
+      "description": "List provisioned store sources and worker observations without credentials. Heartbeats do not prove report freshness. Empty means no source configured; no schema or network changes.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "product_id"
+        ],
+        "title": "list_store_sourcesArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_store_reports",
+      "title": "List Google Play report snapshots",
+      "description": "List monthly report provenance and coverage. Country and traffic-source views overlap; never add them together.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id"
+        ],
+        "title": "list_store_reportsArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_store_report",
+      "title": "Read a Google Play report",
+      "description": "Read one monthly country or traffic_source acquisition report. Pin revision for later pages; missing counts stay null, visit dates are not install timestamps.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "breakdown": {
+            "title": "Breakdown",
+            "type": "string"
+          },
+          "limit": {
+            "default": 500,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id",
+          "month",
+          "breakdown"
+        ],
+        "title": "get_store_reportArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_store_sync_jobs",
+      "title": "List Google Play sync attempts",
+      "description": "Read actual object attempts, errors and prior success. Queued/scheduled work is not proof of report freshness.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id"
+        ],
+        "title": "list_store_sync_jobsArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "request_store_sync",
+      "title": "Queue Google Play report synchronization",
+      "description": "Queue selected months for a provisioned source; a configured worker must execute them. Force retries terminal jobs and refreshes successes, never steals active leases.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "months": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "breakdowns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Breakdowns"
+          },
+          "force": {
+            "default": false,
+            "title": "Force",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id",
+          "months"
+        ],
+        "title": "request_store_syncArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_store_source_enabled",
+      "title": "Change Google Play source sync state",
+      "description": "Enable or disable an existing local source binding. Disabling blocks pending commits but retains reports; this does not revoke Google permissions.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id",
+          "enabled"
+        ],
+        "title": "set_store_source_enabledArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_app_store_sources",
+      "title": "List App Store report sources",
+      "description": "List Apple sources with privacy, variant/granularity and separate worker/discovery status. No keys, network requests or storage initialization. Empty is not zero downloads.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "After"
+          }
+        },
+        "required": [
+          "product_id"
+        ],
+        "title": "list_app_store_sourcesArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_app_store_source",
+      "title": "Read App Store source status",
+      "description": "Read one Apple source and worker/discovery observations. Heartbeat or successful discovery does not prove fresh or complete download data.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id"
+        ],
+        "title": "get_app_store_sourceArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_app_store_periods",
+      "title": "List App Store report periods",
+      "description": "List stored Apple period bounds, processing dates and revisions, newest first. Standard/detailed and daily/weekly/monthly sources overlap; never add their totals.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Before"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id"
+        ],
+        "title": "list_app_store_periodsArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_app_store_period",
+      "title": "Read App Store download-event period",
+      "description": "Read Apple download-event rows for an ISO period start. Pin revision after page one. First-time downloads, redownloads, updates and restores remain distinct; null/absent/noised counts are not exact installs or first opens.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "period_start": {
+            "title": "Period Start",
+            "type": "string"
+          },
+          "limit": {
+            "default": 500,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id",
+          "period_start"
+        ],
+        "title": "get_app_store_periodArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_app_store_sync_jobs",
+      "title": "List App Store sync attempts",
+      "description": "Read actual Apple instance attempts and safe errors; both returned cursor fields are required for later pages. A successful empty instance does not prove a report period or zero downloads. No retry or provider mutation.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "before_processing_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Before Processing Date"
+          },
+          "before_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Before Instance Id"
+          }
+        },
+        "required": [
+          "product_id",
+          "source_id"
+        ],
+        "title": "list_app_store_sync_jobsArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "resources": [
+    {
+      "name": "onboarding_guide",
+      "uri": "fpmeasure://onboarding",
+      "description": "",
+      "mimeType": "text/plain"
+    }
+  ],
+  "prompts": [
+    {
+      "name": "connect_product",
+      "description": "Guide an agent through configuring a new product and verifying evidence.",
+      "arguments": [
+        {
+          "name": "product_name",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "setup",
+      "description": "Set up app measurement from its repository, keeping missing evidence visible.",
+      "arguments": [
+        {
+          "name": "product_name",
+          "required": false
+        },
+        {
+          "name": "platforms",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "doctor",
+      "description": "Read-only connection, app configuration and acquisition-evidence diagnostics.",
+      "arguments": [
+        {
+          "name": "product_id",
+          "required": false
+        }
+      ]
+    }
+  ]
+}
