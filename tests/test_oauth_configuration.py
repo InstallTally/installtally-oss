@@ -21,6 +21,27 @@ def configuration():
     )
 
 
+@pytest.mark.parametrize("flag", ["1", "0", "invalid"])
+def test_paperclip_deployment_flag_preserves_cimd(tmp_path, monkeypatch, flag):
+    runtime = dict(
+        db_path=str(tmp_path / "oauth.sqlite"),
+        public_url=ORIGIN,
+        browser=configuration() | {"oauth": {"cimd": True}},
+    )
+    monkeypatch.setenv("FPMEASURE_RUNTIME_JSON", json.dumps(runtime))
+    monkeypatch.setenv("INSTALLTALLY_PAPERCLIP_DCR", flag)
+    monkeypatch.setattr("sys.argv", ["fpmeasure-service"])
+
+    def run(app, **kwargs):
+        with TestClient(app, base_url=ORIGIN) as client:
+            metadata = client.get("/.well-known/oauth-authorization-server").json()
+            assert metadata["client_id_metadata_document_supported"]
+            assert ("registration_endpoint" in metadata) == (flag == "1")
+
+    monkeypatch.setattr("uvicorn.run", run)
+    main()
+
+
 def schema(service):
     with service.db() as db:
         return {row[0] for row in db.execute("SELECT name FROM sqlite_master")}

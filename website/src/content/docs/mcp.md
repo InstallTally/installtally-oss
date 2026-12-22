@@ -75,6 +75,14 @@ Existing provisioned workspace bearers continue to work for MCP and REST. A lega
 
 The local bridge is a developer tool on your computer, not an app attribution SDK. Using it does not add code to your mobile application.
 
+### Private Paperclip connections
+
+The [Paperclip catalog entry](https://github.com/paperclipai/paperclip/pull/26613) is in review. Check the [issuer metadata](@@API_ORIGIN@@/.well-known/oauth-authorization-server) for `registration_endpoint` before using dynamic registration. This option requires `browser.oauth.paperclip_dcr` on the InstallTally server. It is off by default. Paperclip can use public client metadata when its client document is reachable.
+
+For private instances, the browser returns to the exact registered `/api/tools/oauth/callback` address. Use HTTPS except for local loopback HTTP. InstallTally does not fetch this callback. Registration alone gives no workspace access. Confirm the displayed host, workspace and permissions before approving.
+
+Where workspace API keys are enabled for MCP, a [dedicated key](/docs/paperclip/) can list its workspace, products and links and read product details, integration status and reports. A write key also enables `create_link`. The same key has separate [REST permissions](/docs/api/) across all apps in that workspace. Keep it in Paperclip's credential field.
+
 ## Available tools
 
 [Download the generated MCP catalog](/contracts/mcp.json) for every tool's exact arguments, defaults, input/output schemas and annotations, plus resource and prompt metadata. It is checked against the service's HTTP `tools/list` response; it contains no workspace credentials.

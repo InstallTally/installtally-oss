@@ -160,7 +160,7 @@ def test_access_lost_while_the_body_is_arriving_stops_the_write(app_client, chan
     assert accounts.service.list_products(workspace) == []
 
 
-def test_key_reaches_only_its_own_workspace_and_only_rest(app_client):
+def test_key_reaches_only_its_own_workspace_and_cannot_access_browser_api(app_client):
     client, _, provider = app_client
     first, first_workspace = setup(client, provider, "first")
     second, second_workspace = setup(client, provider, "second")
@@ -171,7 +171,7 @@ def test_key_reaches_only_its_own_workspace_and_only_rest(app_client):
     assert client.get(
         f"/v1/products/{product['id']}", headers=bearer(two)
     ).status_code in (400, 404)
-    assert client.post("/mcp", headers=bearer(one), json={}).status_code == 401
+    assert client.post("/mcp", headers=bearer("invalid"), json={}).status_code == 401
     assert client.get(PREFIX + "/me", headers=bearer(one)).status_code == 401
 
 

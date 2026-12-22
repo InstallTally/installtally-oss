@@ -16,6 +16,27 @@ from fpmeasure.apple_report_sources import AppleReportSources
 from pydantic import StrictBool, StrictInt
 
 workspace_context: ContextVar[str | None] = ContextVar("workspace", default=None)
+key_access: ContextVar[str | None] = ContextVar("workspace_key_access", default=None)
+
+
+class WorkspaceMCP(FastMCP):
+    """Keep panel keys limited to the campaign and reporting tools."""
+
+    @staticmethod
+    def _allowed(name):
+        access = key_access.get()
+        return access is None or name in {
+            "list_workspaces", "list_products", "get_product", "get_integration",
+            "list_links", "get_report",
+        } or (access == "write" and name == "create_link")
+
+    async def list_tools(self):
+        return [tool for tool in await super().list_tools() if self._allowed(tool.name)]
+
+    async def call_tool(self, name, arguments):
+        if not self._allowed(name):
+            raise PermissionDenied("This workspace key does not permit that tool")
+        return await super().call_tool(name, arguments)
 
 
 @dataclass(frozen=True)
@@ -226,7 +247,7 @@ def build_mcp(service: Service, workspace: str | None = None, sources=None, *, p
             *[urlsplit(service.public_url).scheme + "://" + alias for alias in aliases],
         ],
     )
-    mcp = FastMCP(
+    mcp = WorkspaceMCP(
         "InstallTally",
         instructions=GUIDE,
         transport_security=security,
@@ -369,7 +390,7 @@ def build_mcp(service: Service, workspace: str | None = None, sources=None, *, p
             scope = key_workspace()
             if label_only:
                 return [{"id": None, "name": None, "role": None, "can_change": None}]
-            return [{"id": scope, "name": scope, "role": None, "can_change": True}]
+            return [{"id": scope, "name": scope, "role": None, "can_change": key_access.get() != "read"}]
         access = authorization.workspaces("read")
         try:
             writable = {ws.id for ws in authorization.workspaces("write")}

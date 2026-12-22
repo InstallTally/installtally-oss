@@ -100,6 +100,7 @@ class GrantWorkspaceInput(Input):
 class OAuthConfig(Input):
     clients: list[dict] = Field(default_factory=list, max_length=100)
     cimd: bool = False
+    paperclip_dcr: bool = False
 
 
 class PlayConnectionInput(Input):
@@ -236,7 +237,7 @@ class BrowserAPI:
                     service.public_url,
                     oidc_config.app_origin,
                     oauth_config["clients"],
-                    allow_metadata=oauth_config["cimd"],
+                    allow_metadata=oauth_config["cimd"] or oauth_config["paperclip_dcr"],
                 )
         except ValueError:
             # Pydantic errors include input values; do not expose secrets.
@@ -248,6 +249,7 @@ class BrowserAPI:
                 oidc_config.app_origin,
                 oauth_config["clients"],
                 metadata=ClientMetadata() if oauth_config["cimd"] else None,
+                paperclip_dcr=oauth_config["paperclip_dcr"],
             )
             if oauth_config is not None
             else None
