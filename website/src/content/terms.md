@@ -43,7 +43,7 @@ InstallTally is free. There is no subscription, paid tier or per-install fee. Yo
 
 The agreement starts when you sign in for the first time. It has no end date.
 
-You can stop at any time, without giving a reason. To delete your account or workspace, write to hello@installtally.com. We check that the request comes from an owner of the workspace.
+You can stop at any time, without giving a reason. To delete your account or workspace, write to [hello@installtally.com](mailto:hello@installtally.com). We check that the request comes from an owner of the workspace.
 
 We send notices about your account and these terms to the email address of your Google account. We send product news only if you turn it on in the panel.
 
@@ -76,7 +76,7 @@ People who tap your ad reach the store only while the link works. A link stops w
 
 ## Reporting illegal content
 
-Write to hello@installtally.com. Include the link, the reason you think it is illegal, your name and email address, and a statement that you make the report in good faith. We confirm that we received it. A person decides, not an automated tool, and we tell you the result. If we block something, we write to the customer, give the reason and say how to object.
+Write to [hello@installtally.com](mailto:hello@installtally.com). Include the link, the reason you think it is illegal, your name and email address, and a statement that you make the report in good faith. We confirm that we received it. A person decides, not an automated tool, and we tell you the result. If we block something, we write to the customer, give the reason and say how to object.
 
 ## Your data
 
@@ -94,7 +94,7 @@ As far as the law allows, we are responsible only for damage that we cause on pu
 
 ## Complaints
 
-Write to hello@installtally.com. Say what happened and what you expect from us. We answer within 14 days.
+Write to [hello@installtally.com](mailto:hello@installtally.com). Say what happened and what you expect from us. We answer within 14 days.
 
 ## Changes to these terms
 
