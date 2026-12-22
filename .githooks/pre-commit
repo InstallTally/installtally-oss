@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+python3 scripts/privacy_guard.py --staged
+gitleaks git --staged --pre-commit --ignore-gitleaks-allow --redact=100 --max-archive-depth=3 --config=.gitleaks.toml

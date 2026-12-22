@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exact synthetic test constants and the public IndexNow verification value"
+regexTarget = "secret"
+regexes = [
+  '^synthetic-application-key-at-least-32-characters$',
+  '^private-fixture-application-key-at-least-32-characters$',
+  '^fixture-application-key-at-least-32-characters$',
+  '^fixture-private-application-key-32-characters$',
+  '^7c3e9a41b5d84f02a6e1c8d93b70f5a2$'
+]
