@@ -408,7 +408,7 @@ async def build_mcp_catalog(service):
         return [item.model_dump(mode="json", by_alias=True, exclude_none=True) for item in items]
     return {
         "name": "InstallTally", "transport": "streamable-http", "path": "/mcp",
-        "authentication": {"types": ["workspace-bearer", "oauth2"], "oauth_requires_configuration": True, "oauth_discovery_path": "/.well-known/oauth-authorization-server"},
+        "authentication": {"types": ["workspace-bearer", "oauth2", "workspace-api-key"], "oauth_requires_configuration": True, "oauth_discovery_path": "/.well-known/oauth-authorization-server"},
         "tools": dump(await mcp.list_tools()),
         "resources": dump(await mcp.list_resources()),
         "prompts": dump(await mcp.list_prompts()),

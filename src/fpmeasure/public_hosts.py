@@ -59,7 +59,7 @@ class LegacyHostMiddleware:
                 health_only = host == HEALTHCHECK_HOST
                 forbidden = (
                     path.startswith(("/.well-known/", "/internal/app/", "/private/"))
-                    or path in ("/authorize", "/token", "/revoke")
+                    or path in ("/authorize", "/token", "/revoke", "/register")
                     or (
                         health_only
                         and (
