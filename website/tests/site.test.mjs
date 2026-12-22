@@ -230,3 +230,11 @@ test('MCP docs expose the public plugin repository and both client installation 
     assert.ok(text.includes('claude plugin install installtally@installtally'), target + ': Claude install');
   }
 });
+
+test('Paperclip key help is public and explains both fields', async () => {
+  const guide = await html('/docs/paperclip/');
+  for (const text of ['API keys', 'Read only', 'Read and change data', '/products/', 'product UUID', 'workspace owner']) {
+    assert.ok(guide.includes(text), text);
+  }
+  assert.ok((await html('/docs/')).includes('href="/docs/paperclip/"'));
+});
