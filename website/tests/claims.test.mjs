@@ -117,6 +117,26 @@ test('Google Play sales page says what the total is not, what is kept and that n
   assert.doesNotMatch(text(await read('docs/measurement/index.html')), /does not import Google Play revenue/);
 });
 
+test('AppsFlyer alternative page is honest about what it is not (#54)', async () => {
+  const html = await read('guides/appsflyer-alternative-without-sdk/index.html'), page = text(html);
+  // Our position is the first step before an MMP, never a replacement.
+  assert.match(page, /not a replacement for AppsFlyer/);
+  assert.doesNotMatch(page, /replaces? AppsFlyer|drop-in|switch from AppsFlyer/i);
+  assert.match(page, /When AppsFlyer is the better choice/);
+  // Prices carry a source and the date we read them.
+  assert.match(page, /0\.07 USD/);
+  assert.match(page, /read these pages on 17 December 2026/);
+  assert.ok(html.includes('href="https://www.airbridge.io/tips/mobile-attribution-pricing-plans-contract-terms"'));
+  assert.ok(html.includes('href="https://www.appsflyer.com/pricing/"'));
+  // What we do not do.
+  assert.match(page, /never single users/);
+  assert.match(page, /no deep links/i);
+  assert.match(page, /sends no events to ad networks/);
+  assert.match(page, /Small campaigns can be missing/);
+  assert.match(page, /not listed one of our links by name yet/);
+  for (const href of ['/guides/measure-app-installs-without-sdk/', '/pricing/']) assert.ok(html.includes(`href="${href}"`), href);
+});
+
 test('every page about stored data names the sales file that covers all apps of the account', async () => {
   for (const path of ['docs/google-play-sales/index.html', 'docs/security/index.html', 'privacy/index.html'])
     assert.match(text(await read(path)), /lists (?:the orders of (?:all your apps|every app)|every order)/, path);
