@@ -1074,17 +1074,18 @@ class Service:
         return (row["users"], min(end, row["through"])) if row["users"] else None
 
     @staticmethod
-    def _revenuecat_proceeds(db, product_id, token, start, end):
-        """Google Play proceeds RevenueCat ties to this link, one row per day it was asked about.
+    def _revenuecat_proceeds(db, product_id, token, start, end, *, ios=False):
+        """Store-specific proceeds RevenueCat explicitly ties to this link.
 
         Its own source name keeps it apart from revenue someone imported by hand, even under the name revenuecat.
         """
+        table = "revenuecat_ios_proceeds" if ios else "revenuecat_proceeds"
         if not db.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='revenuecat_proceeds'"
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
         ).fetchone():
             return []
         return db.execute(
-            "SELECT day,'revenuecat_connection' source,currency,proceeds revenue FROM revenuecat_proceeds "
+            f"SELECT day,'revenuecat_connection' source,currency,proceeds revenue FROM {table} "
             "WHERE product_id=? AND campaign=? AND day BETWEEN ? AND ?",
             (product_id, token, start, end),
         ).fetchall()
@@ -1192,6 +1193,9 @@ class Service:
             )
             proceeds = round(sum(r["proceeds_usd"] or 0 for r in purchases), 2)
             from_file = bool(whole and whole["proceeds_usd"] and not revenue and whole["proceeds_usd"] >= proceeds)
+            # Apple and manual aggregates take precedence. Never add duplicate store receipts.
+            if platform == "ios" and not (revenue or purchases or from_file):
+                revenue = self._revenuecat_proceeds(db, product_id, result["campaign_token"], start, end, ios=True)
             if purchases or from_file:
                 # Apple reports proceeds in USD. Its reports withhold small rows: a lower bound.
                 item["revenue_usd"], item["revenue_source"], item["roas_through"] = (

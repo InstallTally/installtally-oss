@@ -162,7 +162,11 @@
   {#if data.stores.sources.length}<ul>{#each data.stores.sources as source}<li><a href={`/workspaces/${data.workspace.id}/products/${data.product.id}/sources/${source.source_id}`}>{source.source_id} · {source.package_name}</a> — {source.enabled ? 'Enabled' : 'Turned off'}</li>{/each}</ul>
   {:else}<p class="muted">No store sources yet. {data.canConnectPlay ? 'Connect an authorized Google Play source to schedule imports.' : 'Ask your workspace owner or the service operator to connect a report source.'} You can also import aggregate data below.</p>{/if}
   {#if data.canConnectAnalytics}<p>{#if data.analytics}First opens from Google Analytics stand in until Google Play lists a link. <a href={`${base}/google-analytics`}>Manage Google Analytics</a>{:else}These reports arrive days late. <a href={`${base}/google-analytics`}>Connect Google Analytics</a> to see first opens sooner.{/if}</p>{/if}
-  {#if data.canConnectRevenueCat}<p>{#if data.revenuecat}RevenueCat proceeds give your Android links a return on ad spend. <a href={`${base}/revenuecat`}>Manage RevenueCat</a>{:else}Google Play does not say which campaign a purchase came from. <a href={`${base}/revenuecat`}>Connect RevenueCat</a> to see a return on ad spend for Android.{/if}</p>{/if}
+  {#if data.canConnectRevenueCat}
+    <p>{#if data.revenuecat}<a href={`${base}/revenuecat`}>Manage RevenueCat</a> to check proceeds by store.
+      {:else if data.product.config.android_package}<a href={`${base}/revenuecat`}>Connect RevenueCat</a> to see a return on ad spend for Android.
+      {:else}<a href={`${base}/revenuecat`}>Connect RevenueCat</a> to import matching App Store proceeds.{/if}</p>
+  {/if}
   {#if data.canConnectSales}<p>InstallTally can also read what the app sold. <a href={`${base}/google-play-sales`}>Google Play sales</a></p>{/if}
   {#if data.stores.next_offset !== null}<a href={`?${new URLSearchParams({ ...data.dates, store_offset: String(data.stores.next_offset) })}#store-reports`}>More sources</a>{/if}
 </section>

@@ -47,7 +47,7 @@ Saved keys use authenticated encryption (AES-GCM), and the encryption keys are k
 - **[Google Analytics](/docs/google-analytics/)** is optional and needs the Viewer role on one property. InstallTally asks for a single report: new Android users per day for your campaign links. If you connect with **Continue with Google** instead of a service account, Google's permission is read-only and covers every Analytics property your Google account can open. InstallTally lists them so you can pick one, then reads only that one.
 - **[App Store](/docs/app-store/)** needs a key that can read reports.
 - **[Meta Ads](/docs/meta-ads/)** needs read access to ads. It cannot change them.
-- **[RevenueCat](/docs/revenuecat/)** is optional and needs a secret key that can read charts. That access covers every chart of the project; InstallTally asks only for Google Play proceeds per campaign. The key cannot change anything.
+- **[RevenueCat](/docs/revenuecat/)** is optional and needs a secret key that can read charts. That access covers every chart of the project. InstallTally requests campaign proceeds for Google Play on Android and, with explicit owner permission, the App Store on iOS. The key cannot change anything.
 
 Disconnecting a source removes its key from InstallTally. Revoke it at Google, Apple, Meta or RevenueCat as well, because older backups can still hold the encrypted copy.
 

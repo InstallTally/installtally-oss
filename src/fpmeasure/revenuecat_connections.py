@@ -1,8 +1,8 @@
-"""Optional, owner-managed RevenueCat connection per app: Android proceeds per campaign link.
+"""Owner-managed RevenueCat proceeds per campaign link, isolated by store.
 
 Google Play does not say which campaign a purchase came from. An app that hands
 the campaign of the install to RevenueCat lets RevenueCat split its proceeds by
-that campaign. This imports only that: Google Play proceeds per day for the
+that campaign. Import Google Play and explicitly authorized App Store proceeds for the
 app's own campaign links. The secret key is encrypted at rest, never returned,
 and sent only to RevenueCat. Nothing is ever written to RevenueCat.
 """
@@ -70,6 +70,14 @@ class RevenueCatConnections:
             CREATE TABLE IF NOT EXISTS revenuecat_proceeds (
               product_id TEXT NOT NULL REFERENCES products(id), campaign TEXT NOT NULL, day TEXT NOT NULL,
               currency TEXT NOT NULL, proceeds REAL NOT NULL, PRIMARY KEY(product_id, campaign, day))""")
+            db.execute("""
+            CREATE TABLE IF NOT EXISTS revenuecat_ios_sync (
+              product_id TEXT PRIMARY KEY REFERENCES products(id), revision INTEGER NOT NULL,
+              last_sync_at INTEGER, last_status TEXT, through TEXT, currency TEXT, asked TEXT)""")
+            db.execute("""
+            CREATE TABLE IF NOT EXISTS revenuecat_ios_proceeds (
+              product_id TEXT NOT NULL REFERENCES products(id), campaign TEXT NOT NULL, day TEXT NOT NULL,
+              currency TEXT NOT NULL, proceeds REAL NOT NULL, PRIMARY KEY(product_id, campaign, day))""")
 
     @staticmethod
     def _aad(row, key_id):
@@ -105,6 +113,15 @@ class RevenueCatConnections:
             "SELECT COUNT(DISTINCT campaign) FROM revenuecat_proceeds WHERE product_id=? AND proceeds>0", (product_id,)
         ).fetchone()[0]
         public = {k: row[k] if row else None for k in PUBLIC} | {"revision": row["revision"] if row else 0}
+        ios = db.execute(
+            "SELECT last_sync_at,last_status,through,currency FROM revenuecat_ios_sync WHERE product_id=? AND revision=?",
+            (product_id, public["revision"]),
+        ).fetchone()
+        if ios:
+            public["ios"] = dict(ios) | {"campaigns": db.execute(
+                "SELECT COUNT(DISTINCT campaign) FROM revenuecat_ios_proceeds WHERE product_id=? AND proceeds<>0",
+                (product_id,),
+            ).fetchone()[0]}
         return {"connected": bool(row and row["ciphertext"] is not None)} | public | {"campaigns": campaigns}
 
     def get(self, account_id, workspace, product_id):
@@ -115,9 +132,14 @@ class RevenueCatConnections:
     def _yesterday(self):
         return datetime.fromtimestamp(self.clock(), UTC).date() - timedelta(days=1)
 
-    def connect(self, account_id, workspace, product_id, *, project_id, api_key, expected_revision):
+    def connect(self, account_id, workspace, product_id, *, project_id, api_key, expected_revision, include_ios=False):
         with self.service.db() as db:
-            self._owner(db, account_id, workspace, product_id)
+            product = self._owner(db, account_id, workspace, product_id)
+            config = json.loads(product["config"])
+            if type(include_ios) is not bool or (include_ios and not config.get("ios_app_id")):
+                raise ServiceError("An App Store app ID is required for iOS proceeds")
+            if not config.get("android_package") and not include_ios:
+                raise ServiceError("Select App Store proceeds for this app")
         if not isinstance(api_key, str) or PUBLIC_KEY.fullmatch(api_key.strip()):
             raise ServiceError("This is a public app key. Create a secret API key (v2) in RevenueCat instead")
         if (
@@ -129,7 +151,8 @@ class RevenueCatConnections:
             raise ServiceError("Invalid RevenueCat project ID or secret key")
         day = self._yesterday()
         try:
-            self.fetch(project_id, api_key, day, day, "USD")
+            options = {} if config.get("android_package") else {"store": "app_store"}
+            self.fetch(project_id, api_key, day, day, "USD", **options)
         except RevenueCatError as error:
             raise ServiceError(REFUSED.get(error.code, UNREADABLE)) from None
         with self.service.db() as db:
@@ -149,6 +172,10 @@ class RevenueCatConnections:
             # A new key may read another project, so the next import starts over.
             if old and old["project_id"] != project_id:
                 db.execute("DELETE FROM revenuecat_proceeds WHERE product_id=?", (product_id,))
+                db.execute("DELETE FROM revenuecat_ios_proceeds WHERE product_id=?", (product_id,))
+            db.execute("DELETE FROM revenuecat_ios_sync WHERE product_id=?", (product_id,))
+            if include_ios:
+                db.execute("INSERT INTO revenuecat_ios_sync(product_id,revision) VALUES (?,?)", (product_id, revision))
             db.execute(
                 "INSERT INTO revenuecat_connections VALUES (?,?,?,?,?,?,?,?,?,NULL,NULL,NULL,NULL,NULL) "
                 "ON CONFLICT(product_id) DO UPDATE SET project_id=excluded.project_id,revision=excluded.revision,"
@@ -179,9 +206,14 @@ class RevenueCatConnections:
             # An archived app cannot come back, and its owner has no page left to delete the key.
             db.execute(DISCONNECT + "WHERE ciphertext IS NOT NULL AND product_id IN (SELECT id FROM products WHERE archived=1)",
                        (int(self.clock()),))
-            rows = [dict(r) for r in db.execute(
-                "SELECT * FROM revenuecat_connections WHERE ciphertext IS NOT NULL ORDER BY product_id")]
-        result = {"connections": len(rows), "rows": 0, "errors": 0}
+            connections = [dict(r) for r in db.execute(
+                "SELECT c.*, p.config FROM revenuecat_connections c JOIN products p ON p.id=c.product_id "
+                "WHERE c.ciphertext IS NOT NULL ORDER BY c.product_id")]
+            ios = {r["product_id"]: dict(r) for r in db.execute("SELECT * FROM revenuecat_ios_sync")}
+        result = {"connections": len(connections), "rows": 0, "errors": 0}
+        rows = [row for row in connections if json.loads(row["config"]).get("android_package")]
+        rows.extend([row | ios[row["product_id"]] | {"ios": True} for row in connections
+                     if ios.get(row["product_id"], {}).get("revision") == row["revision"]])
         for row in rows:
             try:
                 result["rows"] += self._sync(row)
@@ -193,30 +225,35 @@ class RevenueCatConnections:
             result["errors"] += 1
             # A failure that cannot be recorded, for example while the database is locked, must not stop the rest.
             with contextlib.suppress(sqlite3.Error), self.service.db() as db:
+                table = "revenuecat_ios_sync" if row.get("ios") else "revenuecat_connections"
                 db.execute(
-                    "UPDATE revenuecat_connections SET last_sync_at=?,last_status=? WHERE product_id=? AND revision=?",
+                    f"UPDATE {table} SET last_sync_at=?,last_status=? WHERE product_id=? AND revision=?",
                     (int(self.clock()), status, row["product_id"], row["revision"]),
                 )
         return result
 
     def _read(self, row, key, since, until, currency):
-        found = self.fetch(row["project_id"], key, since, until, currency)
+        options = {"store": "app_store"} if row.get("ios") else {}
+        found = self.fetch(row["project_id"], key, since, until, currency, **options)
         if found["currency"] != currency:
             raise RevenueCatError("currency")  # proceeds in another currency than asked for are treated as a refusal
         return found
 
     def _sync(self, row):
+        ios = row.get("ios", False)
+        proceeds_table = "revenuecat_ios_proceeds" if ios else "revenuecat_proceeds"
+        status_table = "revenuecat_ios_sync" if ios else "revenuecat_connections"
         until = self._yesterday()
         links = [link for link in self.service.list_links(row["workspace"], row["product_id"]) if not link["test_mode"]]
         started = {link["campaign_token"]: date.fromisoformat(link["created_at"][:10]) for link in links}
         # Links are dated in UTC, and a purchase can come in on the evening before.
         oldest = max(min(started.values(), default=until) - timedelta(days=1), until - timedelta(days=MAX_DAYS))
         with self.service.db() as db:
-            # The same spend always picks the same currency: Android first, then the latest day, then the larger sum.
+            # Prefer spend on the current platform, then the latest day and the larger sum.
             spent = db.execute(
-                "SELECT currency FROM spend WHERE product_id=? GROUP BY platform='android',currency "
-                "ORDER BY platform='android' DESC, MAX(day) DESC, SUM(spend) DESC, currency LIMIT 1",
-                (row["product_id"],),
+                "SELECT currency,platform=? AS preferred FROM spend WHERE product_id=? GROUP BY preferred,currency "
+                "ORDER BY preferred DESC, MAX(day) DESC, SUM(spend) DESC, currency LIMIT 1",
+                ("ios" if ios else "android", row["product_id"]),
             ).fetchone()
         wanted = spent["currency"] if spent else "USD"
         recent = oldest if row["through"] is None else max(
@@ -243,11 +280,12 @@ class RevenueCatConnections:
         first, last = since.isoformat(), until.isoformat()
         proceeds = defaultdict(float)
         for item in found["rows"]:
-            if item["campaign"] in started and first <= item["day"] <= last:
+            if (item["campaign"] in started and first <= item["day"] <= last
+                    and (not ios or (item["proceeds"] and item["day"] >= started[item["campaign"]].isoformat()))):
                 proceeds[(item["campaign"], item["day"])] += item["proceeds"]
         with self.service.db() as db:
             kept = None if everything else db.execute(
-                "SELECT MIN(day) FROM revenuecat_proceeds WHERE product_id=? AND proceeds<>0 AND day<?",
+                f"SELECT MIN(day) FROM {proceeds_table} WHERE product_id=? AND proceeds<>0 AND day<?",
                 (row["product_id"], first),
             ).fetchone()[0]
         # Until RevenueCat ties money to one of these links, the app may not pass the campaign on: unknown, not zero.
@@ -255,7 +293,7 @@ class RevenueCatConnections:
         proven = min([day for (_, day), amount in proceeds.items() if round(amount, 2)] + ([kept] if kept else []),
                      default=None)
         hidden = found.get("partial", [])
-        if proven:
+        if proven and not ios:
             for token, day in started.items():
                 for each in _days(max(since, day, date.fromisoformat(proven)), until):
                     # RevenueCat put smaller campaigns under "Other" on these days; this one may be in there.
@@ -267,15 +305,15 @@ class RevenueCatConnections:
             if current is None or current["revision"] != row["revision"]:
                 return 0  # changed or disconnected while RevenueCat was answering
             if everything:
-                db.execute("DELETE FROM revenuecat_proceeds WHERE product_id=?", (row["product_id"],))
+                db.execute(f"DELETE FROM {proceeds_table} WHERE product_id=?", (row["product_id"],))
             else:
-                db.execute("DELETE FROM revenuecat_proceeds WHERE product_id=? AND day BETWEEN ? AND ?",
+                db.execute(f"DELETE FROM {proceeds_table} WHERE product_id=? AND day BETWEEN ? AND ?",
                            (row["product_id"], first, last))
-            db.executemany("INSERT INTO revenuecat_proceeds VALUES (?,?,?,?,?)", [
+            db.executemany(f"INSERT INTO {proceeds_table} VALUES (?,?,?,?,?)", [
                 (row["product_id"], token, day, found["currency"], round(amount, 2))
                 for (token, day), amount in sorted(proceeds.items())])
             db.execute(
-                "UPDATE revenuecat_connections SET last_sync_at=?,last_status='ok',through=?,currency=?,asked=? "
+                f"UPDATE {status_table} SET last_sync_at=?,last_status='ok',through=?,currency=?,asked=? "
                 "WHERE product_id=?",
                 (int(self.clock()), last if links else row["through"], found["currency"], wanted, row["product_id"]),
             )
