@@ -826,6 +826,155 @@
         }
       }
     },
+    "/.well-known/appattribution/report-attribution/": {
+      "post": {
+        "operationId": "receiveHostedAppleCopy",
+        "summary": "Receive a production Apple-signed AdAttributionKit copy for an operator-bound app",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Receive a production Apple-signed AdAttributionKit copy for an operator-bound app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "received"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplePostback"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product_id}/ios-postbacks": {
+      "post": {
+        "operationId": "receiveIosPostback",
+        "summary": "Verify an Apple attribution copy forwarded by the app owner's server",
+        "security": [
+          {
+            "workspaceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verify an Apple attribution copy forwarded by the app owner's server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "received"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or object unavailable in this workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body exceeds the service size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, wrong, expired or revoked API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key can only read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplePostback"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/products/{product_id}/report": {
       "get": {
         "operationId": "getReport",
@@ -2818,6 +2967,77 @@
               "installs"
             ]
           },
+          "ios_postbacks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "received_day": {
+                  "type": "string"
+                },
+                "network": {
+                  "type": "string"
+                },
+                "source_identifier": {
+                  "type": "string"
+                },
+                "framework": {
+                  "enum": [
+                    "AdAttributionKit",
+                    "SKAdNetwork"
+                  ]
+                },
+                "conversion_type": {
+                  "enum": [
+                    "download",
+                    "redownload",
+                    "re-engagement"
+                  ]
+                },
+                "window_index": {
+                  "enum": [
+                    0,
+                    1,
+                    2
+                  ]
+                },
+                "postbacks": {
+                  "type": "integer",
+                  "minimum": 5
+                },
+                "unsigned_values": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      },
+                      "postbacks": {
+                        "type": "integer",
+                        "minimum": 5
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "postbacks"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "received_day",
+                "network",
+                "source_identifier",
+                "framework",
+                "conversion_type",
+                "window_index",
+                "postbacks",
+                "unsigned_values"
+              ]
+            },
+            "description": "Delayed winning Apple postbacks by product-local receipt date. Groups below five are hidden. Never add to store counts or infer campaign revenue. Conversion values are unsigned."
+          },
           "links": {
             "type": "array",
             "items": {
@@ -4416,6 +4636,7 @@
           "until",
           "test_mode",
           "totals",
+          "ios_postbacks",
           "links",
           "link_results",
           "store_results",
@@ -4590,6 +4811,23 @@
             }
           }
         }
+      },
+      "ApplePostback": {
+        "type": "object",
+        "anyOf": [
+          {
+            "required": [
+              "jws-string"
+            ]
+          },
+          {
+            "required": [
+              "version",
+              "attribution-signature"
+            ]
+          }
+        ],
+        "description": "Unmodified production AdAttributionKit or SKAdNetwork 4 JSON copy, up to 16 KiB."
       },
       "Error": {
         "type": "object",

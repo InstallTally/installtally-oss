@@ -6,6 +6,8 @@ Measure app acquisition with shared campaign links and aggregate store reports. 
 
 ## Follow a campaign through the code
 
+Teams that control an iOS app can also [receive signed Apple attribution copies](docs/ios-attribution.md). The optional native package and server relay keep delayed signals separate from store downloads and proceeds.
+
 1. [Create a link and redirect visitors](src/fpmeasure/service.py) to the appropriate store.
 2. Import [store reports](src/fpmeasure/store_reports.py) and [ad spend](src/fpmeasure/connectors).
 3. Inspect the [metric calculations](src/fpmeasure/metrics.py) and [customer dashboard](app/src).

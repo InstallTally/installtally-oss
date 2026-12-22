@@ -21,6 +21,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
+from fpmeasure import ios_postbacks
 from fpmeasure.apple_onboarding import apple_setup_guidance
 from fpmeasure.overall_economics import app_store_revenue, google_play_sales, overall_economics
 
@@ -72,6 +73,16 @@ class Service:
               id TEXT PRIMARY KEY, workspace TEXT NOT NULL, slug TEXT NOT NULL,
               name TEXT NOT NULL, config TEXT NOT NULL, created_at TEXT NOT NULL,
               archived INTEGER NOT NULL DEFAULT 0, UNIQUE(workspace,slug));
+            CREATE TABLE IF NOT EXISTS ios_replays (
+              product_id TEXT NOT NULL REFERENCES products(id), digest BLOB NOT NULL,
+              PRIMARY KEY(product_id,digest));
+            CREATE TABLE IF NOT EXISTS ios_counts (
+              product_id TEXT NOT NULL REFERENCES products(id), received_day TEXT NOT NULL,
+              framework TEXT NOT NULL, network TEXT NOT NULL, source_identifier TEXT NOT NULL,
+              conversion_type TEXT NOT NULL, window_index INTEGER NOT NULL, value TEXT NOT NULL,
+              n INTEGER NOT NULL,
+              PRIMARY KEY(product_id,received_day,framework,network,source_identifier,conversion_type,window_index,value)
+            );
             CREATE TABLE IF NOT EXISTS links (
               id TEXT PRIMARY KEY, product_id TEXT NOT NULL REFERENCES products(id),
               slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, channel TEXT NOT NULL,
@@ -805,6 +816,7 @@ class Service:
                 store_results["app_store"]["revenue"] = app_store_revenue(db, product_id, start, end)
             if store_results["google_play"] is not None:
                 store_results["google_play"]["sales"] = google_play_sales(db, product_id, start, end, self._exchange_rate)
+            postbacks = [] if test_mode else ios_postbacks.groups(db, product_id, start, end)
             overall = None if test_mode else overall_economics(
                 db, product_id, start, end, exchange_rate=self._exchange_rate,
                 store_results=lambda first, last: self._store_results(db, product_id, first, last),
@@ -831,6 +843,7 @@ class Service:
             "links": links,
             "link_results": link_results,
             "store_results": store_results,
+            "ios_postbacks": postbacks,
             "overall_economics": overall,
             "costs": costs,
             "spend_rows": spend_rows,
