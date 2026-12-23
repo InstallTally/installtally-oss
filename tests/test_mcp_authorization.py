@@ -151,6 +151,7 @@ READS = [
     "get_product",
     "get_integration",
     "get_flutter_sdk",
+    "get_ios_quality_kit",
     "list_links",
     "list_data_sources",
     "get_report",
@@ -170,6 +171,7 @@ SETUP_WRITES = ["select_provider_setup_method", "confirm_provider_setup_step", "
 
 def arguments(b, name):
     values = {
+        "get_ios_quality_kit": {"events": ["onboarding"]},
         "set_apple_provider_token": {"apple_provider_token": "123456"},
         "create_product": {
             "slug": "gamma",

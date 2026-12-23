@@ -52,7 +52,70 @@ Set both top-level Info.plist keys to the HTTPS origin you control. Use a valid 
 <string>https://example.org</string>
 ```
 
-For native integration, add [InstallTallyIOS](../packages/InstallTallyIOS) as a local Swift package in Xcode and link the library to the app target. Flutter and React Native apps can call the same library from the native iOS host. No API key, app identifier or workspace ID is needed in the package.
+## Swift Package Manager
+
+For iPhone and iPad on iOS 16.1 or later, choose **File → Add Package Dependencies**
+in Xcode and paste `https://github.com/InstallTally/installtally-oss.git`.
+Choose a reviewed commit containing the root Package.swift and select the
+**InstallTally** product for your application target. Commit Package.resolved.
+No semantic version is required when you pin a commit. No API key belongs in the app.
+
+Keep one instance for the app process. This example uses UIKit lifecycle methods
+in a single-scene app. Call them from your own scene delegate. In SwiftUI,
+signal the first active scene and each actual return from the background.
+Skip transient inactive states such as system dialogs.
+
+```swift
+import InstallTally
+
+@MainActor
+final class Acquisition {
+    private let quality: AppleQuality
+    private var visible = false
+
+    init(isNewInstall: Bool) {
+        quality = AppleQuality(
+            enabled: [.onboarding, .returnDayOne, .trial, .paid],
+            isNewInstall: isNewInstall
+        )
+    }
+
+    func didBecomeActive() {
+        guard !visible else { return }
+        visible = true
+        quality.foreground()
+    }
+
+    func didEnterBackground() { visible = false }
+    func completedSetup() { quality.record(.onboarding) }
+    func startedFreeTrial() { quality.record(.trial) }
+    func boughtSubscription() { quality.record(.paid) }
+    func endMeasurement() { quality.stop() }
+}
+```
+
+Create the instance only when permitted by your measurement policy. Pass your
+existing first-run flag before you mark setup complete. Pass false for upgrades
+and restarts. A previously started window continues after a restart. If you
+cannot distinguish an old installation from a new one, pass false. A new
+SDK-specific preference cannot distinguish an upgrade. Never hard-code true.
+
+Choose a nonempty subset of events. A first visible session records baseline 0.
+Only report confirmed new trial and paid subscription events. Exclude restores.
+Call stop on withdrawal or account switch. This ends measurement permanently
+for this installation. The app-private UserDefaults marker, mask and last sent
+value support deduplication. The next launch after 48 hours clears the event
+state and retains an expired marker. Review your app's disclosures and the
+[quality v1 mapping](../packages/fpmeasure_flutter/ios/QUALITY.md#read-the-report).
+
+Use one conversion writer. The Swift package and the standalone MCP file share
+the same engine. Never include both or run another conversion manager alongside.
+Confirm your copy endpoints and App Store ID binding separately.
+
+## Manual conversion mapping
+
+For custom values, the separate [InstallTallyIOS](../packages/InstallTallyIOS)
+local package remains available. Review its repository license separately.
 
 ```swift
 import InstallTallyIOS

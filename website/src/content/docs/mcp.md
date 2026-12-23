@@ -19,7 +19,7 @@ InstallTally exposes a Model Context Protocol server over Streamable HTTP at `@@
 
 ## Owner-only private setup tools
 
-Remote setup operations require an existing account-backed OAuth workspace owner with write scope. A legacy workspace bearer is insufficient. The service exposes 36 tools; the local companion provides nine additional tools.
+Remote setup operations require an existing account-backed OAuth workspace owner with write scope. A legacy workspace bearer is insufficient. The service exposes 37 tools. The local companion provides nine additional tools.
 
 | Remote tool | Purpose |
 | --- | --- |
@@ -106,6 +106,7 @@ Each tool has a readable display title. Read tools are marked read-only. Archivi
 | `import_spend` | Upsert normalized aggregate advertising costs. |
 | `import_outcomes` | Upsert normalized aggregate acquisition outcomes. |
 | `get_report` | Read evidence, source coverage, currencies and limitations. |
+| `get_ios_quality_kit` | Optional Swift source for Apple aggregate measurement. Choose events explicitly. Requires an app release. |
 | `get_flutter_sdk` | Optional referral mode only; rejected for aggregate products. |
 
 Creation is idempotent for identical settings. Conflicting names/settings produce errors. Editing destinations and restoring archived objects are not supported by these tools.

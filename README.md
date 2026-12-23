@@ -4,6 +4,14 @@
 
 Measure app acquisition with shared campaign links and aggregate store reports. The default flow needs no attribution SDK. Use [InstallTally Cloud](https://installtally.com) or inspect the code behind the reports.
 
+## Add the optional iOS package
+
+In Xcode choose **File → Add Package Dependencies**, enter
+`https://github.com/InstallTally/installtally-oss.git` and link **InstallTally** to your app.
+Use a reviewed revision containing the root Package.swift. See the
+[Swift setup and lifecycle example](docs/ios-attribution.md#swift-package-manager)
+for iOS 16.1 or later. This product builds only the Apache-2.0 Swift SDK and its privacy manifest.
+
 ## Follow a campaign through the code
 
 Teams that control an iOS app can also [receive signed Apple attribution copies](docs/ios-attribution.md). The optional native package and server relay keep delayed signals separate from store downloads and proceeds.

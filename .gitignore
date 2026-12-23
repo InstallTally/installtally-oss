@@ -1,3 +1,5 @@
+/.build/
+/.swiftpm/
 .venv/
 __pycache__/
 *.pyc

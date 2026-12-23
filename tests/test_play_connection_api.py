@@ -210,7 +210,7 @@ def test_credentials_are_absent_from_public_rest_mcp_and_head_cannot_write(api):
         },
         json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
     ).json()["result"]["tools"]
-    assert len(tools) == 36
+    assert len(tools) == 37
     assert all("credentials" not in json.dumps(tool["inputSchema"]) for tool in tools)
     assert s.client.get(path(s), headers=headers(s)).status_code == 404
 

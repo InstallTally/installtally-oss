@@ -824,6 +824,37 @@
       }
     },
     {
+      "name": "get_ios_quality_kit",
+      "title": "Prepare optional Apple quality measurement",
+      "description": "Return Swift source and setup for selected events (onboarding, returnDayOne, trial, paid). No app changes. Requires host consent integration, a release and supported Apple attribution. Review network disclosure first.",
+      "inputSchema": {
+        "properties": {
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_id",
+          "events"
+        ],
+        "title": "get_ios_quality_kitArguments",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "get_flutter_sdk",
       "title": "Download optional referral-mode Flutter SDK",
       "description": "Get complete Flutter/Android plugin source and product-specific initialization. Install into the app repository, test its consent gate and verify through Play before migration.",

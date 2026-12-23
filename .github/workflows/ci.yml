@@ -25,6 +25,8 @@ jobs:
         run: |
           python3 -m pip install --user --quiet "uv==0.13.*"
           uv sync --frozen
+      - name: Test Swift package and conversion state
+        run: swift test
       - name: Python tests
         run: uv run python -m pytest -q
       - name: Node tests (plugin helpers and companion)
