@@ -56,6 +56,7 @@ final class InstallTallyQuality {
     private let submit: Submit
     private let first: Date
     private let openedAt: Date
+    private var lastForeground: Date?
     private var granted = false
     private var inFlight = false
     private var generation = 0
@@ -83,7 +84,7 @@ final class InstallTallyQuality {
     }
 
     private var age: TimeInterval { now().timeIntervalSince(first) }
-    private var active: Bool { granted && (0..<172800).contains(age) }
+    private var active: Bool { granted && lastForeground != nil && (0..<172800).contains(age) }
 
     func consent(_ allow: Bool) {
         guard allow else {
@@ -100,13 +101,18 @@ final class InstallTallyQuality {
         guard defaults.object(forKey: Key.first) as? Date == first else { return }
         guard !granted else { return }
         granted = true
-        if openedAt.timeIntervalSince(first) >= 86400 { foreground() }
-        else { flush() }
+        submitVisibleSession()
     }
 
     func foreground() {
+        lastForeground = now()
+        submitVisibleSession()
+    }
+
+    private func submitVisibleSession() {
         guard active else { return }
-        if age >= 86400 && enabled.contains(.returnDayOne) {
+        if let visible = lastForeground, visible.timeIntervalSince(first) >= 86400,
+           enabled.contains(.returnDayOne) {
             record(.returnDayOne)
         } else {
             flush()

@@ -30,10 +30,13 @@ if #available(iOS 16.1, *) {
 
 4. Connect your verified consent state on each launch. Call
    `quality?.consent(true)` on grant and `quality?.consent(false)` on denial,
-   revocation or account change. Wait while unknown. A grant allows baseline 0.
+   revocation or account change. Wait while unknown. Signal foreground on the
+   first visible session even if consent is still unknown. No update occurs
+   until both consent and a visible session are present. Never signal foreground
+   for a silent push. A grant allows baseline 0.
    Revocation cannot recall earlier updates. Call `quality?.record(.onboarding)`
    after successful setup within 24 hours, `quality?.foreground()` on actual
-   background returns, and optionally record .trial or .paid on confirmed
+   background returns as well, and optionally record .trial or .paid on confirmed
    new subscriptions only. Flutter uses the channel `installtally/quality-v1`
    with argument-free methods allow, deny, onboarding, foreground, trial, paid.
 5. The clock starts on first integration launch. Existing flutter.* defaults

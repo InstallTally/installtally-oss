@@ -11,12 +11,14 @@ struct QualityChecks {
         var sent: [Int] = []
         var completions: [(Bool) -> Void] = []
         func make(_ enabled: Set<QualityEvent> = Set(QualityEvent.allCases)) -> InstallTallyQuality {
-            InstallTallyQuality(defaults: db, enabled: enabled, now: { now }) { value, done in
+            let instance = InstallTallyQuality(defaults: db, enabled: enabled, now: { now }) { value, done in
                 sent.append(value.fine)
                 completions.append(done)
             }
+            return instance
         }
         let q = make()
+        q.foreground()
         q.record(.trial)
         precondition(sent.isEmpty)
         q.consent(true)
@@ -30,11 +32,14 @@ struct QualityChecks {
         precondition(sent.last == 5 + 1)
         completions.removeFirst()(true)
         let delayed = make()
+        delayed.foreground()
         now = start.addingTimeInterval(86400)
         delayed.consent(true)
         precondition(sent.last == 6, "Consent alone is not a D1 return")
         let cold = make()
         cold.consent(true)
+        precondition(sent.last == 6, "A silent launch is not a D1 return")
+        cold.foreground()
         precondition(sent.last == 11)
         completions.removeFirst()(false)
         cold.foreground()
@@ -53,6 +58,7 @@ struct QualityChecks {
         sent.removeAll()
         now = start
         let restricted = make([.onboarding])
+        restricted.foreground()
         restricted.consent(true)
         completions.removeFirst()(true)
         restricted.record(.paid)
