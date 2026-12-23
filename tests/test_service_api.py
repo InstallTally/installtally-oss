@@ -282,6 +282,11 @@ def test_mcp_default_onboarding_has_no_sdk_or_person_level_attribution(client):
     assert not kit.get("isError"), kit
     data = json.loads(kit["content"][0]["text"])
     assert data["initialization"] == "InstallTallyQuality(enabled: [.onboarding, .trial])"
+    assert data["swift_package"] == {
+        "url": "https://github.com/InstallTally/installtally-oss.git",
+        "product": "InstallTally",
+        "initialization": "AppleQuality(enabled: [.onboarding, .trial], isNewInstall: isNewInstall)",
+    }
     assert set(data["files"]) == {"InstallTallyQuality.swift", "LICENSE", "QUALITY.md"}
     assert "SKAdNetwork" in data["files"]["InstallTallyQuality.swift"]
     assert p["id"] not in json.dumps(data)

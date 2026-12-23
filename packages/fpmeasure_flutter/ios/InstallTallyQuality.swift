@@ -9,7 +9,7 @@ import Flutter
 #endif
 
 /// Stable v1 wire format. Disable optional events without renumbering them.
-enum QualityEvent: String, CaseIterable {
+public enum QualityEvent: String, CaseIterable, Sendable {
     case onboarding, returnDayOne, trial, paid
 
     var bit: Int {
@@ -62,6 +62,7 @@ final class InstallTallyQuality {
     private var generation = 0
 
     init(defaults: UserDefaults, enabled: Set<QualityEvent>,
+         isNewInstall: Bool? = nil,
          now: @escaping () -> Date, submit: @escaping Submit) {
         self.defaults = defaults
         self.enabled = enabled
@@ -71,9 +72,12 @@ final class InstallTallyQuality {
         if let saved = defaults.object(forKey: Key.first) as? Date {
             first = saved
         } else {
-            // Do not turn an upgrade with existing Flutter preferences into D0.
-            first = defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("flutter.") }
-                ? Date.distantPast : openedAt
+            // Native apps provide their own upgrade check. Only standalone
+            // Flutter hosts need the legacy preference heuristic.
+            let fresh = isNewInstall ?? !defaults.dictionaryRepresentation().keys.contains {
+                $0.hasPrefix("flutter.")
+            }
+            first = fresh ? openedAt : Date.distantPast
             defaults.set(first, forKey: Key.first)
         }
         if openedAt.timeIntervalSince(first) >= 172800 {
@@ -149,8 +153,8 @@ final class InstallTallyQuality {
 #if os(iOS) && !targetEnvironment(macCatalyst)
 @available(iOS 16.1, *)
 extension InstallTallyQuality {
-    convenience init(enabled: Set<QualityEvent>) {
-        self.init(defaults: .standard, enabled: enabled, now: Date.init) { value, done in
+    convenience init(enabled: Set<QualityEvent>, isNewInstall: Bool? = nil) {
+        self.init(defaults: .standard, enabled: enabled, isNewInstall: isNewInstall, now: Date.init) { value, done in
             let coarse: SKAdNetwork.CoarseConversionValue
             switch value.coarse {
             case 2: coarse = .high

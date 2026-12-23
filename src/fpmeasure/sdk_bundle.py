@@ -27,6 +27,11 @@ def ios_quality_kit(events):
     root = _root()
     return {
         "schema": "quality-v1",
+        "swift_package": {
+            "url": "https://github.com/InstallTally/installtally-oss.git",
+            "product": "InstallTally",
+            "initialization": f"AppleQuality(enabled: [{selected}], isNewInstall: isNewInstall)",
+        },
         "files": {
             "LICENSE": root.joinpath("LICENSE").read_text(),
             "InstallTallyQuality.swift": root.joinpath("ios", "InstallTallyQuality.swift").read_text(),

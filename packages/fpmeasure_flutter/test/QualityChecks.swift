@@ -1,6 +1,13 @@
 import Foundation
 
+#if SWIFT_PACKAGE
+@testable import InstallTally
+#else
 @main
+struct StandaloneChecks {
+    static func main() { QualityChecks.main() }
+}
+#endif
 struct QualityChecks {
     static func main() {
         let start = Date(timeIntervalSince1970: 1_800_000_000)

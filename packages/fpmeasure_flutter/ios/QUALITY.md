@@ -6,6 +6,12 @@ The tool returns source, a license, instructions and an initializer. It changes
 no settings. Select any nonempty subset of onboarding, returnDayOne, trial and paid.
 The build controls the allowed events. Changing them requires another release.
 
+For native Swift use the returned `swift_package.url` with Xcode, link the
+`InstallTally` product and import InstallTally. Use `swift_package.initialization`
+with your own first-run flag. See the [Swift package guide](https://github.com/InstallTally/installtally-oss/blob/main/docs/ios-attribution.md#swift-package-manager).
+The standalone instructions below are for hosts integrating the source directly.
+Choose exactly one method.
+
 1. Review the disclosure to ad networks and your consent policy. Even without
    identifiers the network can learn these values. Never encode health, account
    or demographic information. Check for other conversion writers first.
