@@ -75,6 +75,11 @@ final class InstallTallyQuality {
                 ? Date.distantPast : openedAt
             defaults.set(first, forKey: Key.first)
         }
+        if openedAt.timeIntervalSince(first) >= 172800 {
+            defaults.removeObject(forKey: Key.mask)
+            defaults.removeObject(forKey: Key.sent)
+            defaults.set(Date.distantPast, forKey: Key.first)
+        }
     }
 
     private var age: TimeInterval { now().timeIntervalSince(first) }
