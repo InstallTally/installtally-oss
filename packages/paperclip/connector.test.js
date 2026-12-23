@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { call } from "./connector.js";
+import { readFileSync } from "node:fs";
+
+test("ships report guidance for delayed stores and Apple attribution", () => {
+  const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url)));
+  assert.ok(pkg.files.includes("skills"));
+  const guide = readFileSync(new URL("./skills/installtally-report/SKILL.md", import.meta.url), "utf8");
+  for (const field of ["first_opens_after_play", "proceeds_usd", "sales_usd", "ios_postbacks"])
+    assert.ok(guide.includes(field), field);
+});
 
 const productId = "456ec6d6-17e5-4e16-a4cf-e62e1e6b4389";
 const connection = { settings: { productId }, credential: { kind: "api_key", value: "fixture" } };
@@ -48,6 +57,15 @@ test("preserves reported installs, lower bounds and missing campaign revenue", a
 test("does not echo API error bodies", async () => {
   await assert.rejects(call("list_links", {}, connection, async () =>
     new Response("private", { status: 403 })), { message: "InstallTally HTTP 403" });
+});
+
+test("preserves the GA4 subset and independent store revenue on a full report", async () => {
+  const link_results = [{ economics: { android: { first_opens: 17, first_opens_after_play: 4 } } }];
+  const store_results = { google_play: { sales: null }, app_store: { revenue: { proceeds_usd: 9 } } };
+  const result = await call("get_report", dates, connection, async () =>
+    Response.json({ link_results, store_results }));
+  assert.deepEqual(result.data.link_results, link_results);
+  assert.deepEqual(result.data.store_results, store_results);
 });
 
 test("Paperclip can prompt for a masked workspace key and required product", async () => {

@@ -69,6 +69,27 @@ def test_a_refund_is_money_back_whichever_sign_the_report_uses(status, amount):
     assert (row.orders, row.refunds, row.sales, row.refunded) == (1, 1, Decimal("20.00"), Decimal("20.00"))
 
 
+@pytest.mark.parametrize("charged,tax", [("-9.36", "-1.36"), ("9.36", "1.36"), ("-8", "")])
+@pytest.mark.parametrize("status", ["Partial refund", "PARTIAL_REFUND", "Partially refunded"])
+def test_partial_refund_counts_only_the_returned_net_amount(charged, tax, status):
+    row, = parse(order(), order(**{"Financial Status": status, "Charged Amount": charged,
+                                   "Taxes Collected": tax})).rows
+    assert (row.sales, row.refunded, row.refunds) == (Decimal("20"), Decimal("8"), 1)
+
+
+@pytest.mark.parametrize("charged,tax", [("", "0"), ("?", "0"), ("-2", "-3"), ("-4", "wrong"), ("-4", "1")])
+def test_invalid_partial_refund_is_not_replaced_by_the_full_price(charged, tax):
+    with pytest.raises(ReportError):
+        parse(order(**{"Financial Status": "Partial refund", "Charged Amount": charged, "Taxes Collected": tax}))
+
+
+def test_partial_refund_requires_charged_amount_but_tax_column_is_optional():
+    refund = order(**{"Financial Status": "Partial refund", "Charged Amount": "-3.75"})
+    with pytest.raises(ReportError):
+        parse(refund, columns=[c for c in COLUMNS if c != "Charged Amount"])
+    assert parse(refund, columns=[c for c in COLUMNS if c != "Taxes Collected"]).rows[0].refunded == Decimal("3.75")
+
+
 def test_a_refund_keeps_its_own_day_even_from_an_earlier_month():
     report = parse(order(**{"Financial Status": "Refund", "Order Charged Date": "2026-10-30"}))
     assert [(row.day, row.refunds) for row in report.rows] == [("2026-10-30", 1)]

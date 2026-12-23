@@ -864,7 +864,7 @@ class Service:
                 "Overall cost per install and return on ad spend divide all spend recorded for a platform by everything the store reports for the same days. They include people who came without an ad, so for the ads alone the cost is higher and the return lower. Never present them as campaign results.",
                 "Cost per install uses store-reported installs (Google Play acquisitions, App Store first-time downloads), not ad-platform installs. Campaign revenue comes from imported aggregates and usually arrives later than spend.",
                 "iOS App Store campaign data is aggregate, not per-person deferred attribution.",
-                "First opens from Google Analytics are an early Android count for links Google Play has not listed yet. Google Play's acquisitions replace them and the two are never added.",
+                "First opens from Google Analytics are an early Android count for links Google Play has not listed yet. Google Play's acquisitions replace them and the two are never added. When reporting freshness, show first_opens_after_play separately through first_opens_through for each Android link with newer data.",
                 "Google Play sales cover all customers, before Google's fee, and Google does not say when a buyer installed the app. Never divide them by ad spend or add them to App Store proceeds, which are after Apple's commission.",
                 "Google Play folds small UTM values into 'Other' and both stores report with a delay; a link absent from a store report is unknown, not zero.",
                 "App Store campaign counts are aggregates with privacy thresholds; download types stay separate and are never added together.",
@@ -1057,7 +1057,7 @@ class Service:
         ).fetchone()
 
     @staticmethod
-    def _first_opens(db, product_id, token, start, end):
+    def _first_opens(db, product_id, token, start, end, play_through):
         """Android first opens that Google Analytics ties to this link, and the last whole day they cover.
 
         Nothing found is unknown: Google can leave small counts out.
@@ -1067,11 +1067,12 @@ class Service:
         ).fetchone():
             return None
         row = db.execute(
-            "SELECT SUM(o.users) users, c.through FROM analytics_first_opens o JOIN analytics_connections c USING(product_id) "
+            "SELECT SUM(o.users) users, SUM(CASE WHEN o.day > ? THEN o.users END) after_play, c.through "
+            "FROM analytics_first_opens o JOIN analytics_connections c USING(product_id) "
             "WHERE o.product_id=? AND o.campaign=? AND o.day BETWEEN ? AND ?",
-            (product_id, token, start, end),
+            (play_through, product_id, token, start, end),
         ).fetchone()
-        return (row["users"], min(end, row["through"])) if row["users"] else None
+        return (row["users"], min(end, row["through"]), row["after_play"] or None) if row["users"] else None
 
     @staticmethod
     def _revenuecat_proceeds(db, product_id, token, start, end, *, ios=False):
@@ -1127,7 +1128,9 @@ class Service:
             if whole:
                 installs, lower_bound = whole["downloads"], False
             # Google Play is days late. Until it names the link, first opens stand in for installs.
-            opened = self._first_opens(db, product_id, result["campaign_token"], start, end) if platform == "android" else None
+            opened = self._first_opens(
+                db, product_id, result["campaign_token"], start, end, store["report_through"]
+            ) if platform == "android" else None
             early = opened if installs is None else None
             if early:
                 installs = early[0]
@@ -1140,6 +1143,7 @@ class Service:
                 "roas": None, "roas_spend": None, "roas_through": None, "roas_status": None,
                 "revenue_usd": None, "exchange_rate": None, "trial_starts": None, "paid_starts": None,
                 "first_opens": opened[0] if opened else None, "first_opens_through": opened[1] if opened else None,
+                "first_opens_after_play": opened[2] if opened else None,
             }
             economics[platform] = item
             if platform == "ios":

@@ -7,6 +7,7 @@ replaces it, the two are never added, and nothing but the app's own campaign
 links is ever requested from Google.
 """
 
+import asyncio
 import json
 import sqlite3
 import time
@@ -23,6 +24,7 @@ from fpmeasure.accounts import Accounts, PermissionDenied
 from fpmeasure.analytics_connections import AnalyticsConnections, AnalyticsRuntime
 from fpmeasure.connectors.google_analytics import AnalyticsError, GoogleAnalyticsReader
 from fpmeasure.managed_play_readers import ManagedPlayReaders
+from fpmeasure.mcp_server import build_mcp
 from fpmeasure.overview import overview
 from fpmeasure.play_connections import PlayConnections
 from fpmeasure.service import Service, ServiceError
@@ -437,8 +439,45 @@ def test_first_opens_fill_the_gap_until_google_play_reports_the_link(state):
     assert (android["cpi"], android["cpi_spend"], android["cpi_through"], android["cpi_status"]) == (5.0, 100.0, "2026-12-15", "early")
     assert (android["first_opens"], android["first_opens_through"]) == (20, "2026-12-15")
     assert android["spend"] == 150.0 and android["roas_status"] == "revenue_unknown"
+    assert android["first_opens_after_play"] is None
     earlier = economics(state, link, until="2026-12-14")
     assert (earlier["installs"], earlier["cpi"], earlier["cpi_through"]) == (8, 5.0, "2026-12-14")
+
+
+def test_mcp_keeps_ga4_separate_from_store_revenue_and_archived_links(state):
+    from fpmeasure.app_store_reports import AppStoreReports
+    from test_overall_economics import downloads, purchases
+
+    service, pid = state["service"], state["pid"]
+    AppStoreReports(service)
+    link = campaign(state)
+    StoreReports(service)
+    play_rows(service, pid, "traffic_source",
+              [("2026-12-11", "Ads and referrals", "meta", link["campaign_token"], 6)], month="2026-12")
+    connect(state)
+    state["answers"]["rows"] = [opens("2026-12-11", link, 3), opens("2026-12-14", link, 8)]
+    state["connections"].sync_all()
+    downloads(service, pid, [("2026-12-13", 7)], processing_date="2026-12-15")
+    purchases(service, pid, [("2026-12-12", "2026-12-12", 1, "7.25")], processing_date="2026-12-14")
+    mcp = build_mcp(service, workspace=state["ws"])
+
+    def summary(test_mode=False):
+        result = asyncio.run(mcp.call_tool("get_report", {"product_id": pid, "test_mode": test_mode}))
+        return json.loads(result[0].text)["source_summary"]
+
+    sources = summary()
+    assert sources["ga4_android"] == {"through": "2026-12-15", "first_opens": 11, "first_opens_after_play": 8}
+    assert sources["google_play_through"] is None
+    assert sources["play_campaigns_through"] == "2026-12-11"
+    assert sources["app_store_through"] == "2026-12-13"
+    assert sources["app_store_revenue"]["proceeds_usd"] == 7.25
+    assert sources["app_store_revenue"]["report_through"] == "2026-12-12"
+    assert sources["google_play_sales"] is None
+    assert summary(True) is None
+    service.archive_link(state["ws"], pid, link["id"])
+    archived = summary()
+    assert archived["ga4_android"] is None
+    assert archived["ga4_android_archived"] == sources["ga4_android"]
 
 
 def test_google_play_replaces_the_early_count_and_the_two_are_never_added(state):
@@ -453,6 +492,9 @@ def test_google_play_replaces_the_early_count_and_the_two_are_never_added(state)
     android = economics(state, link)
     assert (android["installs"], android["installs_source"], android["cpi"], android["cpi_status"]) == (10, "store_report", 3.0, "ok")
     assert (android["first_opens"], android["first_opens_through"]) == (21, "2026-12-15")
+    assert android["first_opens_after_play"] == 12
+    assert economics(state, link, until="2026-12-12")["first_opens_after_play"] is None
+    assert economics(state, link, "ios")["first_opens_after_play"] is None
 
 
 def test_no_first_opens_is_unknown_and_ios_is_never_filled(state):

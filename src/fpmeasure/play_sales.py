@@ -30,7 +30,7 @@ from fpmeasure.service import ServiceError
 FIRST_MONTHS = 3
 # Raise this when the parser learns to read a report differently, for example a new order status:
 # months imported with older rules are then read again.
-RULES = 1
+RULES = 2
 PERMISSION = "View financial data, orders, and cancellation data survey responses"
 
 

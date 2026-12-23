@@ -73,7 +73,14 @@ def _columns(headers):
     app = present & APP_COLUMNS
     if len(present) != len(headers) or len(headers) > 128 or not REQUIRED <= present or len(app) != 1:
         raise ReportError("Unsupported or duplicate report columns")
-    return {name: headers.index(name) for name in REQUIRED} | {"app": headers.index(app.pop())}
+    fields = REQUIRED | (present & {"Charged Amount", "Taxes Collected"})
+    return {name: headers.index(name) for name in fields} | {"app": headers.index(app.pop())}
+
+
+def _money(value):
+    if not AMOUNT.fullmatch(value):
+        raise ReportError("Invalid amount or currency")
+    return Decimal(value.replace(",", ""))
 
 
 def _day(value, month):
@@ -110,9 +117,16 @@ def _rows(text, package_name, month):
         if status != "charged" and status not in REFUNDS:
             total[2] += 1
             continue
-        if not AMOUNT.fullmatch(amount):
-            raise ReportError("Invalid amount or currency")
-        amount = Decimal(amount.replace(",", ""))
+        amount = _money(amount)
+        if status.startswith("partial"):
+            # Play repeats the original item price even when only part was refunded.
+            if "Charged Amount" not in at:
+                raise ReportError("Missing partial refund amount")
+            gross = _money(values[at["Charged Amount"]])
+            tax = _money(values[at["Taxes Collected"]] or "0") if "Taxes Collected" in at else Decimal(0)
+            if abs(tax) > abs(gross) or gross * tax < 0:
+                raise ReportError("Invalid partial refund tax")
+            amount = gross - tax
         if status == "charged" and amount < 0:
             raise ReportError("Invalid amount or currency")
         refund = status != "charged"

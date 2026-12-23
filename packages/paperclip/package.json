@@ -17,7 +17,8 @@
   "files": [
     "manifest.js",
     "connector.js",
-    "worker.js"
+    "worker.js",
+    "skills"
   ],
   "engines": {
     "node": ">=24.11.0"

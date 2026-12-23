@@ -149,6 +149,7 @@ export function campaignTable({ links, results, spendRows, labels, today, filter
       add(platform, name, { ...platformCells(economics, result[store]), expected: listed ? null : expectedDay(result[store], store, today),
         // A file ends before today's spend, so its last day explains the CPI next to it.
         detail: opened ? `first opens${economics.cpi_through ? ` through ${shortDay(economics.cpi_through, today)}` : ''}`
+          : economics.first_opens_after_play ? `Play through ${shortDay(result[store].report_through, today)}. GA4 recorded ${plural(economics.first_opens_after_play, 'first open', 'first opens')} after that through ${shortDay(economics.first_opens_through, today)}.`
           : added ? (economics.cpi_through ? `through ${shortDay(economics.cpi_through, today)}` : null) : listed || views == null ? null : `at least ${plural(views, 'page view', 'page views')}` }, economics.spend ?? 0);
       if (!listed) waiting[store].push(result[store]);
       if (added) files = true;
