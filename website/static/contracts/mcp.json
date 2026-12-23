@@ -774,7 +774,7 @@
     {
       "name": "get_report",
       "title": "Read app acquisition report",
-      "description": "Read inclusive product evidence by source and currency. Keep clicks, installs and ios_postbacks separate. Postbacks use local receipt dates and can repeat across windows. Small groups are hidden and unsigned values cannot verify revenue.",
+      "description": "Read inclusive dates by source and currency. Check source_summary and incomplete store days. Keep GA4 first opens separate from Play installs. Check store revenue independently of revenue_status and campaign ROAS. Keep ios_postbacks separate by local receipt date and window. Small groups are hidden and unsigned values cannot verify revenue.",
       "inputSchema": {
         "properties": {
           "product_id": {

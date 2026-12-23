@@ -3455,7 +3455,8 @@
                         "trial_starts",
                         "paid_starts",
                         "first_opens",
-                        "first_opens_through"
+                        "first_opens_through",
+                        "first_opens_after_play"
                       ],
                       "properties": {
                         "spend": {
@@ -3569,6 +3570,13 @@
                             "null"
                           ]
                         },
+                        "first_opens_after_play": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Subset of first_opens strictly after google_play.report_through in this date range. Show separately from Play installs and CPI. Null without a Play cutoff or observed opens."
+                        },
                         "revenue_source": {
                           "type": [
                             "string",
@@ -3634,7 +3642,8 @@
                         "trial_starts",
                         "paid_starts",
                         "first_opens",
-                        "first_opens_through"
+                        "first_opens_through",
+                        "first_opens_after_play"
                       ],
                       "properties": {
                         "spend": {
@@ -3747,6 +3756,13 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "first_opens_after_play": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Subset of first_opens strictly after google_play.report_through in this date range. Show separately from Play installs and CPI. Null without a Play cutoff or observed opens."
                         },
                         "revenue_source": {
                           "type": [

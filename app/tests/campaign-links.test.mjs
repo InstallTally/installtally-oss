@@ -207,6 +207,14 @@ test('once Google Play reports a link, its number leads and the first opens stay
   assert.deepEqual(explain(item, store, 'google_play', '2026-12-16')[1], { term: 'Google Analytics', text: '21 first opens through 15 Dec. They are not added to the installs.' });
 });
 
+test('a later GA4 count does not inflate Play installs', () => {
+  const play = { status: 'reported', report_through: '2026-12-11' };
+  const android = spent(63, { installs: 7, installs_source: 'store_report', first_opens: 16, first_opens_after_play: 8, first_opens_through: '2026-12-15' });
+  const { rows } = table({ links: [link('a')], results: [result('a', { play, android })], today: '2026-12-16' });
+  assert.equal(rows[0].installs, '7');
+  assert.equal(rows[0].detail, 'Play through 11 Dec. GA4 recorded 8 first opens after that through 15 Dec.');
+});
+
 test('a late Google Play report offers Google Analytics only to someone who can connect it', () => {
   const input = { links: [link('a'), link('b')], results: [result('a', { android: spent(10) }), result('b', { ios: spent(9) })], spendRows: [day('a', '2026-12-12', 'android', 10)] };
   const play = (extra = {}) => table({ ...input, ...extra }).notes.find(note => note.term === 'Google Play');

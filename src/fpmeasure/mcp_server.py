@@ -183,7 +183,10 @@ invitations and app handoffs must remain until separately migrated.
 Use import_spend/import_outcomes for product-scoped aggregates from existing
 provider connectors or exported files. Never pass provider secrets to these tools.
 Use get_report for evidence, dates, currencies and limitations. Unknown outcomes
-are not zero installs. Missing revenue is not zero revenue. Product revenue and
+are not zero installs. Missing revenue is not zero revenue. Check source_summary
+for store dates, store revenue and GA4 first opens on active and archived links.
+first_opens_after_play is part of first_opens. Never add either count to Play.
+revenue_status covers imported outcomes only. Product revenue and
 campaign revenue are separate claims: Apple may supply aggregate campaign sales;
 Play UTM acquisition exports do not themselves attribute later purchases.
 Never infer an exact campaign ROAS from overall product revenue.
@@ -228,6 +231,42 @@ External account permissions, DNS, app releases and production verification are
 explicit outstanding steps, never silently marked complete. Changing ad budgets
 or replacing active campaign links is outside these tools.
 """
+
+
+def _ga4_summary(links, *, archived):
+    observed = []
+    for row in links:
+        android = (row.get("economics") or {}).get("android") or {}
+        if bool(row.get("archived")) == archived and android.get("first_opens") is not None:
+            observed.append(android)
+    if not observed:
+        return None
+    recent = [item["first_opens_after_play"] for item in observed if item.get("first_opens_after_play") is not None]
+    return {
+        "through": max(item["first_opens_through"] for item in observed),
+        "first_opens": sum(item["first_opens"] for item in observed),
+        "first_opens_after_play": sum(recent) if recent else None,
+    }
+
+
+def _source_summary(report):
+    """Keep campaign signals separate from whole-app store results."""
+    if report["test_mode"]:
+        return None
+    stores = report.get("store_results") or {}
+    play = stores.get("google_play") or {}
+    apple = stores.get("app_store") or {}
+    links = report["link_results"]
+    return {
+        "google_play_through": play.get("report_through"),
+        "play_campaigns_through": next((row["google_play"]["report_through"] for row in links
+                                        if (row.get("google_play") or {}).get("report_through")), None),
+        "app_store_through": apple.get("report_through"),
+        "ga4_android": _ga4_summary(links, archived=False),
+        "ga4_android_archived": _ga4_summary(links, archived=True),
+        "app_store_revenue": apple.get("revenue"),
+        "google_play_sales": play.get("sales"),
+    }
 
 
 def build_mcp(service: Service, workspace: str | None = None, sources=None, *, public_host_aliases=(), provider_setups=None, private_handoff=None, provider_engine=None):
@@ -527,8 +566,9 @@ def build_mcp(service: Service, workspace: str | None = None, sources=None, *, p
         until: str | None = None,
         test_mode: bool = False,
     ) -> dict:
-        """Read inclusive product evidence by source and currency. Keep clicks, installs and ios_postbacks separate. Postbacks use local receipt dates and can repeat across windows. Small groups are hidden and unsigned values cannot verify revenue."""
-        return service.report(owner(product_id), product_id, since, until, test_mode)
+        """Read inclusive dates by source and currency. Check source_summary and incomplete store days. Keep GA4 first opens separate from Play installs. Check store revenue independently of revenue_status and campaign ROAS. Keep ios_postbacks separate by local receipt date and window. Small groups are hidden and unsigned values cannot verify revenue."""
+        report = service.report(owner(product_id), product_id, since, until, test_mode)
+        return {"source_summary": _source_summary(report), **report}
 
     @mcp.tool(title="Prepare optional Apple quality measurement", annotations=read)
     def get_ios_quality_kit(product_id: str, events: list[str]) -> dict:

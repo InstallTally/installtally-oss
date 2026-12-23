@@ -9,6 +9,12 @@ A day's installs reach your Google Play reports [3 to 7 days later](https://supp
 
 The connection is optional and Android only. It adds no code to your app. Google Play stays the source for installs.
 
+## When Google Play is behind
+
+For each link, `economics.android.first_opens_after_play` counts only the GA4 first opens after the last day covered by Play campaign data in the requested period. This count is part of `first_opens`. A null value means the comparison is unavailable. Keep first opens separate from Play acquisitions when reading CPI.
+
+The MCP tool `get_report` also returns `source_summary` for live reports. Check the campaign and store dates separately. Archived links have their own GA4 total.
+
 ## Check that Google Analytics sees your links
 
 1. In Google Analytics, open Reports → Acquisition → User acquisition.

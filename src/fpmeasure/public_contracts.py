@@ -193,7 +193,8 @@ def _economics(installs):
     return {"type": "object", "additionalProperties": False, "required": [
         "spend", "currency", "installs", "installs_source", "installs_lower_bound", "cpi", "cpi_spend", "cpi_through", "cpi_status",
         "revenue", "revenue_source", "roas", "roas_spend", "roas_through", "roas_status",
-        "revenue_usd", "exchange_rate", "trial_starts", "paid_starts", "first_opens", "first_opens_through"], "properties": {
+        "revenue_usd", "exchange_rate", "trial_starts", "paid_starts", "first_opens", "first_opens_through",
+        "first_opens_after_play"], "properties": {
         "spend": number, "currency": day,
         "installs": {"type": ["integer", "null"], "description": f"{installs} for this link; null when the store has not listed it (unknown, not zero)."},
         "installs_source": {"enum": ["store_report", "campaigns_file", "google_analytics", None], "description": (
@@ -213,6 +214,9 @@ def _economics(installs):
         "first_opens": {"type": ["integer", "null"], "description": "Android first opens that Google Analytics ties to this link, through first_opens_through. "
                                                                     "An early count: never add it to installs. Null without that connection, on iOS, or when Google lists none."},
         "first_opens_through": day,
+        "first_opens_after_play": {"type": ["integer", "null"], "description": (
+            "Subset of first_opens strictly after google_play.report_through in this date range. "
+            "Show separately from Play installs and CPI. Null without a Play cutoff or observed opens.")},
         "revenue_source": day,
         "roas": {**number, "description": "revenue divided by roas_spend."},
         "roas_spend": {**number, "description": "Spend up to roas_through, the last day with imported campaign revenue."},

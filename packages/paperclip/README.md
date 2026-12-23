@@ -2,6 +2,10 @@
 
 This plugin adds an Analytics entry to Plugins. It uses the InstallTally REST API and a Paperclip-managed credential per connection. Tested with Paperclip 2026.1214.0 and Node 24.
 
+## Reporting skill
+
+Import [installtally-report](skills/installtally-report/SKILL.md) as a company skill and assign it to authorized reporting agents. The skill explains how to read delayed store reports, GA4 coverage and revenue. Installing the plugin alone does not assign skills or grant company access.
+
 ## Install on a self-hosted instance
 
 1. Run `npm ci` and `npm test` in this directory. Keep the directory on the Paperclip host.
