@@ -388,7 +388,7 @@ def test_no_public_rest_mcp_credential_surface_and_head_never_mutates(api):
         json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
     )
     tools = response.json()["result"]["tools"]
-    assert len(tools) == 36
+    assert len(tools) == 37
     assert all("credentials" not in json.dumps(tool["inputSchema"]) for tool in tools)
     assert not s.calls
 

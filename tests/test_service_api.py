@@ -278,3 +278,12 @@ def test_mcp_default_onboarding_has_no_sdk_or_person_level_attribution(client):
     assert not status["sdk_required"] and "event_example" not in status
     result = call("get_flutter_sdk", {"product_id": p["id"]})
     assert result["isError"] and "Aggregate" in result["content"][0]["text"]
+    kit = call("get_ios_quality_kit", {"product_id": p["id"], "events": ["trial", "onboarding"]})
+    assert not kit.get("isError"), kit
+    data = json.loads(kit["content"][0]["text"])
+    assert data["initialization"] == "InstallTallyQuality(enabled: [.onboarding, .trial])"
+    assert set(data["files"]) == {"InstallTallyQuality.swift", "LICENSE", "QUALITY.md"}
+    assert "SKAdNetwork" in data["files"]["InstallTallyQuality.swift"]
+    assert p["id"] not in json.dumps(data)
+    for events in [[], ["custom"], ["trial", "trial"]]:
+        assert call("get_ios_quality_kit", {"product_id": p["id"], "events": events})["isError"]

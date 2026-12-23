@@ -12,10 +12,32 @@ FILES = [
 ]
 
 
-def flutter_bundle(public_url, product_id):
+def _root():
     root = files("fpmeasure").joinpath("sdk", "flutter")
     if not root.joinpath("pubspec.yaml").is_file():
         root = Path(__file__).resolve().parents[2] / "packages/fpmeasure_flutter"
+    return root
+
+
+def ios_quality_kit(events):
+    allowed = ("onboarding", "returnDayOne", "trial", "paid")
+    if not events or len(set(events)) != len(events) or not set(events).issubset(allowed):
+        raise ValueError("Select distinct events from " + ", ".join(allowed))
+    selected = ", ".join("." + name for name in allowed if name in events)
+    root = _root()
+    return {
+        "schema": "quality-v1",
+        "files": {
+            "LICENSE": root.joinpath("LICENSE").read_text(),
+            "InstallTallyQuality.swift": root.joinpath("ios", "InstallTallyQuality.swift").read_text(),
+            "QUALITY.md": root.joinpath("ios", "QUALITY.md").read_text(),
+        },
+        "initialization": f"InstallTallyQuality(enabled: [{selected}])",
+    }
+
+
+def flutter_bundle(public_url, product_id):
+    root = _root()
     return {
         "version": "0.1.0",
         "files": {name: root.joinpath(name).read_text() for name in FILES},

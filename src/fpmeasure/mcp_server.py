@@ -8,7 +8,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from urllib.parse import urlsplit
 from fpmeasure.service import Service
 from fpmeasure.public_hosts import host_aliases
-from fpmeasure.sdk_bundle import flutter_bundle
+from fpmeasure.sdk_bundle import flutter_bundle, ios_quality_kit
 from fpmeasure.accounts import PermissionDenied
 from fpmeasure.oauth_grants import OAuthGrants, READ, WRITE
 from fpmeasure.report_sources import ReportSources
@@ -529,6 +529,12 @@ def build_mcp(service: Service, workspace: str | None = None, sources=None, *, p
     ) -> dict:
         """Read inclusive product evidence by source and currency. Keep clicks, installs and ios_postbacks separate. Postbacks use local receipt dates and can repeat across windows. Small groups are hidden and unsigned values cannot verify revenue."""
         return service.report(owner(product_id), product_id, since, until, test_mode)
+
+    @mcp.tool(title="Prepare optional Apple quality measurement", annotations=read)
+    def get_ios_quality_kit(product_id: str, events: list[str]) -> dict:
+        """Return Swift source and setup for selected events (onboarding, returnDayOne, trial, paid). No app changes. Requires host consent integration, a release and supported Apple attribution. Review network disclosure first."""
+        service.get_product(owner(product_id), product_id)
+        return ios_quality_kit(events)
 
     @mcp.tool(title="Download optional referral-mode Flutter SDK", annotations=read)
     def get_flutter_sdk(product_id: str) -> dict:

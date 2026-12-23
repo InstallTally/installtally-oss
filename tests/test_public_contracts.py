@@ -84,7 +84,7 @@ def test_public_mcp_catalog_matches_real_http_tool_discovery(contract_service):
         result = client.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
         assert result.status_code == 200
         assert catalog["tools"] == result.json()["result"]["tools"]
-    assert len(catalog["tools"]) == 36
+    assert len(catalog["tools"]) == 37
     for tool in catalog["tools"]:
         Draft202012Validator.check_schema(tool["inputSchema"])
     assert "fpmeasure://onboarding" in {r["uri"] for r in catalog["resources"]}

@@ -27,7 +27,7 @@ def tools(tmp_path):
 
 
 def test_all_tools_have_distinct_readable_titles_and_explicit_access_hints(tools):
-    assert len(tools) == 36
+    assert len(tools) == 37
     titles = []
     for tool in tools.values():
         title = tool.get("title")

@@ -39,6 +39,8 @@ pythonpath = ["src"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "packages/installtally-ai-plugin/guides" = "fpmeasure/store_guides"
+"packages/fpmeasure_flutter/ios" = "fpmeasure/sdk/flutter/ios"
+"packages/fpmeasure_flutter/LICENSE" = "fpmeasure/sdk/flutter/LICENSE"
 "packages/fpmeasure_flutter/pubspec.yaml" = "fpmeasure/sdk/flutter/pubspec.yaml"
 "packages/fpmeasure_flutter/lib" = "fpmeasure/sdk/flutter/lib"
 "packages/fpmeasure_flutter/android/src" = "fpmeasure/sdk/flutter/android/src"
