@@ -5,7 +5,7 @@ section: guides
 order: 20
 ---
 
-You can see how many installs a campaign brought without adding an SDK to your app. Put a campaign tag on the link to your store page. The App Store and Google Play then count downloads for that tag in their own reports.
+You can measure campaign installs without an SDK when the stores report them. A campaign tag on a store link identifies the source, but the link alone does not prove an install. Apple reports first-time downloads; Google Play reports store-listing acquisitions. If a campaign row is missing or suppressed, its result is unknown, not zero.
 
 This works for posts, newsletters, creators and ads that open a web link. It does not work for app-install ads that open the store directly, because the ad network makes that link itself.
 
