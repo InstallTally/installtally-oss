@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createHash } from "node:crypto";
 
 const label = z.string().trim().min(1).max(200);
 const schemas = {
@@ -51,6 +52,15 @@ export async function call(name, args, connection, request = fetch) {
       since, until, date_basis, generated_at, test_mode, measurement_mode, limitations } = data;
     const context = { product_id, product_name, since, until, date_basis, generated_at,
       test_mode, measurement_mode, limitations };
+    // Match aggregate chart labels even when the host masks fields named "token".
+    for (const row of link_results) {
+      delete row.campaign_sha256;
+      const campaign = row.campaign_token;
+      if (product_id === product && test_mode === false && !input.test_mode &&
+          typeof campaign === "string" && /^fp_[a-f0-9]{24}$/.test(campaign)) {
+        row.campaign_sha256 = createHash("sha256").update(campaign).digest("hex");
+      }
+    }
     if (input.link_id) {
       const row = link_results.find(item => item.link_id === input.link_id);
       if (!row) throw Error("Link unavailable for this app and mode");

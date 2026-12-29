@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { call } from "./connector.js";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 test("ships report guidance for delayed stores and Apple attribution", () => {
@@ -15,6 +16,28 @@ const productId = "456ec6d6-17e5-4e16-a4cf-e62e1e6b4389";
 const connection = { settings: { productId }, credential: { kind: "api_key", value: "fixture" } };
 const link = { name: "Winter", channel: "Meta", country: "PL", ad: "A", test_mode: true };
 const dates = { since: "2026-12-01", until: "2026-12-10" };
+
+test("matches public campaign labels to production report rows without hashing other values", async () => {
+  const label = "fp_" + "abcd".repeat(6);
+  const digest = createHash("sha256").update(label).digest("hex");
+  const report = async (args, value = label, overrides = {}) =>
+    call("get_report", { ...dates, ...args }, connection, async () => Response.json({
+      product_id: productId, test_mode: false, ...overrides,
+      link_results: [{ link_id: "A", campaign_token: value }, { link_id: "B" }]
+    }));
+  const all = await report({});
+  assert.equal(all.data.link_results[0].campaign_sha256, digest);
+  assert.equal(all.data.link_results[1].campaign_sha256, undefined);
+  const single = await report({ link_id: "A" });
+  assert.equal(JSON.parse(single.content).link_results[0].campaign_sha256, digest);
+  for (const value of [null, "***REDACTED***", "fp_short", label + "0", label + "\n", [label]]) {
+    assert.equal((await report({}, value)).data.link_results[0].campaign_sha256, undefined);
+  }
+  for (const overrides of [{ test_mode: true }, { product_id: "other" }]) {
+    assert.equal((await report({}, label, overrides)).data.link_results[0].campaign_sha256, undefined);
+  }
+  assert.equal((await report({ test_mode: true })).data.link_results[0].campaign_sha256, undefined);
+});
 
 test("creates separate QA and live links with the connection credential", async () => {
   for (const test_mode of [true, false]) {
