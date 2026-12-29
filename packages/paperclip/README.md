@@ -18,5 +18,6 @@ Import [installtally-report](skills/installtally-report/SKILL.md) as a company s
 
 - `create_link` requires name, channel, uppercase country code, ad and an explicit test_mode boolean. Use a write key and Ask first for this tool. Identical active campaigns reuse the same link.
 - `get_report` takes inclusive since and until dates in YYYY-MM-DD format. Optional link_id limits results to one campaign. Set test_mode to true only for QA. Store imports are excluded from test reports.
+- Production report rows can include `campaign_sha256` for aggregate matching. Compare it with the lowercase hexadecimal SHA-256 digest of the complete public campaign label in UTF-8, without normalization. Require one exact match in the same product and reporting window. Keep shared links grouped. Missing or ambiguous matches remain unknown. The digest does not prove a first install, a purchase or a causal link.
 
 Keep revenue, currency, reporting periods and lower bounds together. A missing count is unknown. A connection targets one product, but the key itself covers the workspace. Revoke compromised keys in InstallTally and replace them in Paperclip.
